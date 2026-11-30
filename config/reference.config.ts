@@ -8,7 +8,8 @@ export default defineFeed({
     wordmark: 'sleeve notes.',
     tagline: 'Music from the places I follow, the records I want and the shows I might go to.',
   },
-  upstream: { repository: '', referenceUrl: '' },
+  // Provisional until the repository and Space are published.
+  upstream: { repository: 'iangmaia/sleeve-notes', referenceUrl: 'https://sleeve-notes.view.fast' },
   timezone: 'Europe/Amsterdam',
   bluesky: [],
   mastodon: [],

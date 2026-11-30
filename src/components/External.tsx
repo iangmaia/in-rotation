@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 export function External({ href, className, children, label }: { href: string; className?: string; children: ReactNode; label?: string }) {
   return (
     <a href={href} className={className} target="_blank" rel="noopener noreferrer" aria-label={label ? `${label} (opens in new tab)` : undefined}>
-      {children}{' '}<span className="sr-only">(opens in new tab)</span>
+      {children}<span className="sr-only"> (opens in new tab)</span>
     </a>
   );
 }

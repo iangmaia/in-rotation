@@ -10,6 +10,7 @@ import './styles/base.css';
 import './styles/feed.css';
 import './styles/wishlist.css';
 import './styles/concerts.css';
+import './styles/setup.css';
 // Last, so a fork's my-theme.css overrides everything above.
 import 'virtual:feed-theme';
 
