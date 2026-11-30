@@ -12,7 +12,7 @@ export function mapDiscogsWant(want: unknown): WishItem {
   const cover = opt(info.cover_image) ?? opt(info.thumb);
   return {
     id: `discogs:want:${id}`, source: 'discogs', kind: 'wish', at: iso(w.date_added) ?? new Date(0).toISOString(), url: `https://www.discogs.com/release/${id}`,
-    artist: arr(info.artists).map(artist => str(obj(artist).name).replace(/\s+\(\d+\)$/, '')).filter(Boolean).join(', '),
+    artist: [...new Set(arr(info.artists).map(artist => str(obj(artist).name).replace(/\s+\(\d+\)$/, '')).filter(Boolean))].join(', '),
     title: str(info.title),
     image: cover && !cover.includes('spacer.gif') ? cover : null,
   };

@@ -140,3 +140,20 @@ test('calendar token', async () => {
   assert.notEqual(rotated, first);
   assert.equal(await calendarToken(db), rotated);
 });
+
+test('ids longer than a MySQL key are shortened consistently', async () => {
+  const { storageId, getItem } = await import('../server/items.ts');
+  const db = new LocalDatabase();
+  const long = 'calendars:Venue:' + 'x'.repeat(300);
+  assert.equal(storageId('short:id'), 'short:id');
+  assert.ok(storageId(long).length <= 180);
+  assert.notEqual(storageId(long), storageId(long + 'y'));
+  await saveItems(db, [post(long, '2026-11-01T00:00:00.000Z')], now);
+  const [stored] = await listItems(db, { kinds: ['post'], order: 'desc', limit: 1 });
+  assert.equal(stored.id, storageId(long));
+  assert.deepEqual([...await existingIds(db, [long, 'other'])], [long]);
+  assert.equal((await getItem(db, stored.id))?.id, stored.id);
+  assert.equal(await getItem(db, 'missing'), null);
+  await replaceItems(db, 'bluesky', ['post'], [post(long, '2026-11-01T00:00:00.000Z')], now);
+  assert.equal((await listItems(db, { kinds: ['post'], order: 'desc', limit: 5 })).length, 1);
+});

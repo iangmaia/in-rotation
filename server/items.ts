@@ -14,6 +14,18 @@ const SCHEMA = [
 ];
 
 const ready = new WeakMap<Database, Promise<void>>();
+const MAX_ID = 180;
+
+function fnv1a64(value: string): string {
+  let hash = 0xcbf29ce484222325n;
+  for (const byte of new TextEncoder().encode(value)) hash = BigInt.asUintN(64, (hash ^ BigInt(byte)) * 0x100000001b3n);
+  return hash.toString(16).padStart(16, '0');
+}
+
+/** Ids fit a MySQL VARCHAR(191) key: long ones keep a readable prefix plus a hash of the whole. */
+export function storageId(id: string): string {
+  return id.length <= MAX_ID ? id : `${id.slice(0, MAX_ID - 20)}#${fnv1a64(id)}`;
+}
 const CHUNK = 100;
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -56,7 +68,7 @@ async function upsert(db: Database, table: string, keyColumn: string, key: strin
 /** Stores items, writing only new or changed ones. Returns how many were new. */
 export async function saveItems(db: Database, items: FeedItem[], now: Date): Promise<number> {
   await ensureSchema(db);
-  const unique = [...new Map(items.map(item => [item.id, item])).values()];
+  const unique = [...new Map(items.map(item => [storageId(item.id), { ...item, id: storageId(item.id) }])).values()];
   const stored = new Map<string, string>();
   for (const group of chunks(unique.map(item => item.id))) {
     const rows = await all<{ id: string; payload: string }>(db.prepare(`SELECT id, payload FROM sn_items WHERE id IN (${placeholders(group.length)})`).bind(...group));
@@ -85,7 +97,7 @@ export async function saveItems(db: Database, items: FeedItem[], now: Date): Pro
 export async function replaceItems(db: Database, source: SourceId, kinds: ItemKind[], items: FeedItem[], now: Date): Promise<number> {
   const inserted = await saveItems(db, items, now);
   if (!kinds.length) return inserted;
-  const keep = new Set(items.map(item => item.id));
+  const keep = new Set(items.map(item => storageId(item.id)));
   const rows = await all<{ id: string }>(db.prepare(`SELECT id FROM sn_items WHERE source = ? AND kind IN (${placeholders(kinds.length)})`).bind(source, ...kinds));
   for (const group of chunks(rows.map(row => row.id).filter(id => !keep.has(id)))) {
     await db.prepare(`DELETE FROM sn_items WHERE id IN (${placeholders(group.length)})`).bind(...group).run();
@@ -93,14 +105,22 @@ export async function replaceItems(db: Database, source: SourceId, kinds: ItemKi
   return inserted;
 }
 
+/** Which of these ids are stored, answered in the ids as given. */
 export async function existingIds(db: Database, ids: string[]): Promise<Set<string>> {
   await ensureSchema(db);
+  const byKey = new Map(ids.map(id => [storageId(id), id]));
   const found = new Set<string>();
-  for (const group of chunks(ids)) {
+  for (const group of chunks([...byKey.keys()])) {
     const rows = await all<{ id: string }>(db.prepare(`SELECT id FROM sn_items WHERE id IN (${placeholders(group.length)})`).bind(...group));
-    for (const row of rows) found.add(row.id);
+    for (const row of rows) found.add(byKey.get(row.id) ?? row.id);
   }
   return found;
+}
+
+export async function getItem(db: Database, id: string): Promise<FeedItem | null> {
+  await ensureSchema(db);
+  const row = await db.prepare('SELECT payload FROM sn_items WHERE id = ?').bind(storageId(id)).first<{ payload: string }>();
+  return row ? JSON.parse(row.payload) as FeedItem : null;
 }
 
 export async function listItems(db: Database, q: { kinds: ItemKind[]; before?: string; after?: string; order: 'asc' | 'desc'; limit: number }): Promise<FeedItem[]> {

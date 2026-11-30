@@ -1,0 +1,28 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { buildDeploy } from '../scripts/build.ts';
+
+test('build writes the worker, crons and access rules', async () => {
+  const temp = mkdtempSync(join(tmpdir(), 'sleeve-notes-build-'));
+  const dist = join(temp, 'dist');
+  const out = join(temp, 'deploy');
+  mkdirSync(join(dist, 'assets'), { recursive: true });
+  writeFileSync(join(dist, 'index.html'), '<!doctype html>');
+  writeFileSync(join(dist, '_redirects'), '/wishlist /index.html 200\n');
+  mkdirSync(join(out, '.spacefast'), { recursive: true });
+  writeFileSync(join(out, '.spacefast/space.json'), '{"space":"keep-me"}');
+  await buildDeploy({ root: process.cwd(), dist, out });
+  const worker = readFileSync(join(out, 'functions/api/[...path].js'), 'utf8');
+  for (const name of ['GET', 'POST', 'DELETE']) assert.match(worker, new RegExp(`export\\s*\\{[^}]*\\b${name}\\b`));
+  assert.ok(!worker.includes('node:sqlite'), 'the worker never bundles the local database');
+  assert.ok(existsSync(join(out, 'index.html')));
+  assert.ok(existsSync(join(out, '_redirects')));
+  assert.ok(existsSync(join(out, '.spacefast/space.json')), 'CLI state survives a rebuild');
+  const sf = JSON.parse(readFileSync(join(out, 'sf.jsonc'), 'utf8'));
+  assert.deepEqual(sf.runtime, { kind: 'functions' });
+  assert.deepEqual(sf.crons, [{ path: '/api/refresh', schedule: '2h' }]);
+  assert.deepEqual(sf.access, { public: ['/**', '!/owner', '!/owner/**', '!/api/owner/**'] });
+});

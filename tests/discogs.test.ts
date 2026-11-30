@@ -32,3 +32,8 @@ test('discogsSource stops at the last page and sends a token when set', async ()
   assert.equal(result.items.length, 2);
   assert.equal(new Headers(calls[0].init?.headers).get('authorization'), 'Discogs token=secret');
 });
+
+test('an artist listed twice, as with translated names, shows once', () => {
+  const want = { id: 1, date_added: '2026-11-30T12:00:00-08:00', basic_information: { id: 1, title: 'Urge', artists: [{ name: 'Ted Curson Quartet', anv: '', join: '=' }, { name: 'Ted Curson Quartet', anv: 'テッド・カーソン・カルテット', join: '' }] } };
+  assert.equal(mapDiscogsWant(want).artist, 'Ted Curson Quartet');
+});
