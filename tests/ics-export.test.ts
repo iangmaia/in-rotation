@@ -19,7 +19,7 @@ test('toIcs round-trips timed and all-day events', () => {
   assert.ok(text.includes('X-WR-CALNAME:sleeve notes\r\n'));
   assert.ok(text.includes('DTSTART;VALUE=DATE:20261212\r\n'));
   assert.ok(text.includes('DTEND;VALUE=DATE:20261213\r\n'));
-  assert.ok(text.includes('DESCRIPTION:With Ana\; row 3\r\n'));
+  assert.ok(text.includes('DESCRIPTION:With Ana\\; row 3\r\n'));
   assert.ok(text.endsWith('END:VCALENDAR\r\n'));
   const [timed, allDay] = parseIcs(text, 'UTC');
   assert.deepEqual(timed, { uid: 'timed@sleeve-notes', summary: 'Nala Sinephro', location: 'Paradiso, Amsterdam', url: 'https://venue.example/nala', start: '2026-12-05T19:00:00.000Z', allDay: false });

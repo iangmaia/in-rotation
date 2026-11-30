@@ -50,8 +50,11 @@ test('shows found in posts become concert suggestions, and posts are checked onc
   const headers = new Headers(calls[0].init?.headers);
   assert.ok([headers.get('x-api-key'), headers.get('authorization')].some(value => value?.includes('sk-test')), 'the API key is sent');
 
+  const unsaved = await postConcertsSource.run(ctx);
+  assert.equal(calls.length, 2, 'posts are only marked checked after their shows are saved');
+  await unsaved.afterSave?.();
   const again = await postConcertsSource.run(ctx);
-  assert.equal(calls.length, 1, 'a checked post is never sent again');
+  assert.equal(calls.length, 2, 'a checked post is never sent again');
   assert.deepEqual(again.items, []);
 });
 
@@ -97,4 +100,10 @@ test('with nothing new to check, no request is made', async () => {
   assert.equal(calls.length, 0);
   assert.equal(postConcertsSource.enabled(context({}, fetch)), false);
   assert.equal(postConcertsSource.enabled(ctx), true);
+});
+
+test('final review: a show with no title or artists is still named', async () => {
+  const { fetch } = fakeFetch({ 'api.anthropic.com': () => claudeReply({ shows: [{ postId: 'p1', artists: [], title: '', date: '2026-12-20', time: null, venue: 'Bimhuis', city: null }] }) });
+  const ctx = { ...context({}, fetch, { ANTHROPIC_API_KEY: 'k' }), recentPosts: async () => [post('p1', 'Live at Bimhuis, 20 Dec. Tickets now')] };
+  assert.equal(((await postConcertsSource.run(ctx)).items[0] as ConcertItem).title, 'Show');
 });

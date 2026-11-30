@@ -34,6 +34,8 @@ export interface SourceResult {
   replaceKinds?: ItemKind[];
   /** Per-account or per-feed failures; the rest of the result still counts. */
   errors: string[];
+  /** Runs after `items` are stored, for bookkeeping that must not happen if saving fails. */
+  afterSave?: () => Promise<void>;
 }
 
 export interface Source {

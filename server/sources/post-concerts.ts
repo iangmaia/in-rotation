@@ -78,7 +78,7 @@ function toConcert(raw: unknown, posts: Map<string, PostItem>, ctx: SourceContex
   const artists = arr(show.artists).map(str).map(name => name.trim()).filter(Boolean);
   return {
     id: `post-concerts:${post.id}:${date[0]}`, source: 'post-concerts', kind: 'concert', at: startsAt, startsAt, allDay: !time,
-    url: post.url, title: opt(show.title) ?? artists.join(', ') ?? 'Show', artists, venue: opt(show.venue), city: opt(show.city), origin: 'From a post',
+    url: post.url, title: opt(show.title) ?? (artists.join(', ') || 'Show'), artists, venue: opt(show.venue), city: opt(show.city), origin: 'From a post',
   };
 }
 
@@ -99,8 +99,9 @@ export const postConcertsSource: Source = {
     const client = new Anthropic({
       apiKey: ctx.env.ANTHROPIC_API_KEY,
       fetch: (input, init) => ctx.fetch(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, init),
-      maxRetries: 1,
-      timeout: 40_000,
+      // One attempt that fits well inside the refresh budget; the next run is the retry.
+      maxRetries: 0,
+      timeout: 25_000,
     });
     // Fallbacks re-run a declined request on another model inside the same call.
     const response = await client.beta.messages.create({
@@ -112,19 +113,21 @@ export const postConcertsSource: Source = {
       system: SYSTEM,
       messages: [{ role: 'user', content: instructions(candidates) }],
     });
-    // The request completed, so these posts are settled whatever the answer was.
-    for (const post of candidates) await ctx.cache?.set(`post-concerts:${post.id}`, true, CHECKED_FOR_MS);
+    // The request completed, so these posts are settled whatever the answer was, but only once
+    // their shows are stored: if saving fails they are read again next time.
+    const afterSave = async () => { for (const post of candidates) await ctx.cache?.set(`post-concerts:${post.id}`, true, CHECKED_FOR_MS); };
 
-    if (response.stop_reason === 'refusal') return { items: [], errors: ['Claude declined to read these posts'] };
+    if (response.stop_reason === 'refusal') return { items: [], errors: ['Claude declined to read these posts'], afterSave };
+    if (response.stop_reason === 'max_tokens') return { items: [], errors: ["Claude's answer was cut off"], afterSave };
     const text = response.content.map(block => (block.type === 'text' ? block.text : '')).join('');
     let shows: unknown[];
     try {
       shows = arr(obj(JSON.parse(text)).shows);
     } catch {
-      return { items: [], errors: ['Claude returned an answer that is not JSON'] };
+      return { items: [], errors: ['Claude returned an answer that is not JSON'], afterSave };
     }
     const byId = new Map(candidates.map(post => [post.id, post]));
     const items = shows.map(show => toConcert(show, byId, ctx)).filter((item): item is ConcertItem => item !== null);
-    return { items, errors: [] };
+    return { items, errors: [], afterSave };
   },
 };

@@ -26,3 +26,19 @@ test('post-concerts wins over ticketmaster, and order follows start time', () =>
   ], 'UTC');
   assert.deepEqual(result.map(item => item.id), ['calendars:Other', 'post-concerts:Band']);
 });
+
+test('an all-day event keys on its own date, west of UTC too', () => {
+  const allDay = { ...show('calendars', '2026-12-05T00:00:00.000Z', 'Band'), allDay: true };
+  const evening = show('ticketmaster', '2026-12-05T23:00:00.000Z', 'X', ['Band']); // 20:00 on 5 Dec in São Paulo
+  assert.deepEqual(dedupeConcerts([evening, allDay], 'America/Sao_Paulo').map(item => item.id), ['calendars:Band']);
+});
+
+test('isUpcoming keeps today\'s all-day shows all day, and timed shows until six hours after they start', async () => {
+  const { isUpcoming } = await import('../shared/concerts.ts');
+  const now = new Date('2026-12-05T22:00:00.000Z'); // 23:00 in Amsterdam, 14:00 in Los Angeles
+  assert.equal(isUpcoming({ startsAt: '2026-12-05T00:00:00.000Z', allDay: true }, now, 'Europe/Amsterdam'), true);
+  assert.equal(isUpcoming({ startsAt: '2026-12-05T00:00:00.000Z', allDay: true }, now, 'America/Los_Angeles'), true);
+  assert.equal(isUpcoming({ startsAt: '2026-12-04T00:00:00.000Z', allDay: true }, now, 'Europe/Amsterdam'), false);
+  assert.equal(isUpcoming({ startsAt: '2026-12-05T17:00:00.000Z', allDay: false }, now, 'UTC'), true);
+  assert.equal(isUpcoming({ startsAt: '2026-12-05T15:00:00.000Z', allDay: false }, now, 'UTC'), false);
+});

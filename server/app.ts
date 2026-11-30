@@ -1,6 +1,6 @@
 import packageJson from '../package.json' with { type: 'json' };
 import type { FeedConfig } from '../config/schema.ts';
-import { dedupeConcerts } from '../shared/concerts.ts';
+import { groupConcerts, isUpcoming } from '../shared/concerts.ts';
 import type { ConcertItem, ItemKind, NowPlaying, SavedEvent } from '../shared/types.ts';
 import { toIcs } from './ics-export.ts';
 import {
@@ -83,15 +83,27 @@ function manualEvent(body: Record<string, unknown>, now: Date): SavedEvent | { p
   return problems.length ? { problems } : event;
 }
 
+// All-day shows are stored at 00:00 UTC on their date, so reads reach back far enough to catch
+// today's in any time zone, then isUpcoming decides.
+const LOOKBACK = 36 * HOUR;
+
+async function upcomingEvents(env: FeedEnv, config: FeedConfig, now: Date): Promise<SavedEvent[]> {
+  return (await listEvents(env.DB, new Date(now.getTime() - LOOKBACK).toISOString())).filter(event => isUpcoming(event, now, config.timezone));
+}
+
 async function upcomingSuggestions(env: FeedEnv, config: FeedConfig, now: Date): Promise<ConcertItem[]> {
-  const after = new Date(now.getTime() - 6 * HOUR).toISOString();
+  const after = new Date(now.getTime() - LOOKBACK).toISOString();
   const [concerts, dismissed, saved] = await Promise.all([
     listItems(env.DB, { kinds: ['concert'], order: 'asc', limit: 100, after }) as Promise<ConcertItem[]>,
     dismissedIds(env.DB),
     listEvents(env.DB),
   ]);
-  const savedFrom = new Set(saved.map(event => event.suggestionId).filter(Boolean));
-  return dedupeConcerts(concerts.filter(item => !dismissed.has(item.id) && !savedFrom.has(item.id)), config.timezone);
+  const handled = new Set([...dismissed, ...saved.map(event => event.suggestionId).filter((id): id is string => Boolean(id))]);
+  // Group first, so saving or hiding one copy of a show also hides its duplicates.
+  return groupConcerts(concerts.filter(item => isUpcoming(item, now, config.timezone)), config.timezone)
+    .filter(group => !group.some(item => handled.has(item.id)))
+    .map(group => group[0])
+    .sort((a, b) => a.startsAt.localeCompare(b.startsAt) || a.id.localeCompare(b.id));
 }
 
 function calendarFile(events: SavedEvent[], config: FeedConfig, now: Date, download: boolean): Response {
@@ -131,7 +143,9 @@ export async function handleApp(request: Request, env: FeedEnv, config: FeedConf
         const requested = Number(url.searchParams.get('limit') ?? 30);
         const limit = Number.isFinite(requested) ? Math.min(50, Math.max(1, Math.trunc(requested))) : 30;
         const items = await listItems(env.DB, { kinds: asked.length ? asked : FEED_KINDS, order: 'desc', limit, before: url.searchParams.get('before') ?? undefined });
-        return json({ items, next: items.length === limit ? items[items.length - 1].at : null }, 200, PUBLIC_CACHE);
+        const last = items[items.length - 1];
+        // The cursor carries the id too, so items sharing a time aren't skipped.
+        return json({ items, next: items.length === limit ? `${last.at}|${last.id}` : null }, 200, PUBLIC_CACHE);
       },
     },
     '/api/wishlist': {
@@ -140,7 +154,7 @@ export async function handleApp(request: Request, env: FeedEnv, config: FeedConf
     '/api/concerts': {
       GET: async () => json({
         suggestions: await upcomingSuggestions(env, config, now),
-        calendar: config.concerts.publicCalendar ? await listEvents(env.DB, new Date(now.getTime() - 6 * HOUR).toISOString()) : null,
+        calendar: config.concerts.publicCalendar ? await upcomingEvents(env, config, now) : null,
       }),
     },
     '/api/now-playing': { GET: async () => json({ nowPlaying: await nowPlaying(env, config, fetch, now) }) },
@@ -160,7 +174,7 @@ export async function handleApp(request: Request, env: FeedEnv, config: FeedConf
     },
     '/api/owner/session': { GET: async () => json({ owner: true }) },
     '/api/owner/calendar': {
-      GET: async () => json({ events: await listEvents(env.DB, new Date(now.getTime() - 6 * HOUR).toISOString()), subscribeUrl: `${url.origin}/api/calendar.ics?token=${await calendarToken(env.DB)}` }),
+      GET: async () => json({ events: await upcomingEvents(env, config, now), subscribeUrl: `${url.origin}/api/calendar.ics?token=${await calendarToken(env.DB)}` }),
     },
     '/api/owner/calendar.ics': { GET: async () => calendarFile(await listEvents(env.DB), config, now, true) },
     '/api/owner/calendar-token': {

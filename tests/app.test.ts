@@ -51,7 +51,7 @@ test('app: feed paging', async () => {
   const first = await call('/api/feed');
   assert.equal(first.body.items.length, 30);
   assert.equal(first.body.items[0].id, 'p34');
-  assert.equal(first.body.next, first.body.items[29].at);
+  assert.equal(first.body.next, `${first.body.items[29].at}|${first.body.items[29].id}`);
   assert.equal(first.headers.get('cache-control'), 'public, max-age=60');
   const second = await call(`/api/feed?before=${encodeURIComponent(first.body.next)}`);
   assert.equal(second.body.items.length, 5);
@@ -174,4 +174,39 @@ test('app: a public calendar needs no token and shows on the concerts page', asy
 test('app: owner session', async () => {
   const { call } = app();
   assert.deepEqual((await call('/api/owner/session')).body, { owner: true });
+});
+
+test('final review: saving or hiding one of a pair of duplicates hides both', async () => {
+  const { db, call, ownerPost } = app({ timezone: 'Europe/Amsterdam' });
+  const calendarCopy: ConcertItem = { ...concert('calendars:a', '2026-12-05T20:00:00.000Z'), source: 'calendars', origin: 'Venue', artists: [] };
+  await saveItems(db, [concert('ticketmaster:a', '2026-12-05T19:00:00.000Z'), calendarCopy, concert('ticketmaster:b', '2026-12-08T19:00:00.000Z', 'Other')], now);
+  assert.deepEqual((await call('/api/concerts')).body.suggestions.map((s: ConcertItem) => s.id), ['calendars:a', 'ticketmaster:b']);
+  await ownerPost('/api/owner/events', { suggestionId: 'calendars:a' });
+  assert.deepEqual((await call('/api/concerts')).body.suggestions.map((s: ConcertItem) => s.id), ['ticketmaster:b']);
+  await ownerPost('/api/owner/dismiss', { id: 'ticketmaster:b' });
+  await saveItems(db, [{ ...concert('calendars:b', '2026-12-08T20:00:00.000Z', 'Other'), source: 'calendars', origin: 'Venue', artists: [] }], now);
+  assert.deepEqual((await call('/api/concerts')).body.suggestions, []);
+});
+
+test('final review: an all-day show today stays listed all day', async () => {
+  const late = new Date('2026-11-30T21:00:00.000Z'); // 22:00 in Amsterdam
+  const db = new LocalDatabase();
+  const config = resolveConfig({ timezone: 'Europe/Amsterdam' });
+  const call = async (path: string, init: RequestInit = {}) => (await handleApp(new Request(ORIGIN + path, init), { DB: db }, config, { now: () => late })).json();
+  await saveItems(db, [{ ...concert('ticketmaster:today', '2026-11-30T00:00:00.000Z'), allDay: true }], late);
+  assert.deepEqual((await call('/api/concerts')).suggestions.map((s: ConcertItem) => s.id), ['ticketmaster:today']);
+  await call('/api/owner/events', { method: 'POST', headers: { origin: ORIGIN, 'content-type': 'application/json' }, body: JSON.stringify({ title: 'Fair', startsAt: '2026-11-30T00:00:00.000Z', allDay: true }) });
+  assert.equal((await call('/api/owner/calendar')).events.length, 1);
+});
+
+test('final review: feed paging keeps items that share a time', async () => {
+  const { db, call } = app();
+  const at = '2026-11-30T12:00:00.000Z';
+  await saveItems(db, Array.from({ length: 40 }, (_, index) => ({ ...post(index), id: `same${String(index).padStart(2, '0')}`, at })), now);
+  const first = await call('/api/feed');
+  assert.equal(first.body.items.length, 30);
+  const second = await call(`/api/feed?before=${encodeURIComponent(first.body.next)}`);
+  assert.equal(second.body.items.length, 10);
+  const ids = new Set([...first.body.items, ...second.body.items].map((item: { id: string }) => item.id));
+  assert.equal(ids.size, 40);
 });

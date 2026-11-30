@@ -26,3 +26,15 @@ test('build writes the worker, crons and access rules', async () => {
   assert.deepEqual(sf.crons, [{ path: '/api/refresh', schedule: '2h' }]);
   assert.deepEqual(sf.access, { public: ['/**', '!/owner', '!/owner/**', '!/api/owner/**'] });
 });
+
+test('final review: an invalid feed config fails the build with every problem', async () => {
+  const { checkFeedConfig } = await import('../scripts/build.ts');
+  const { ConfigError } = await import('../config/schema.ts');
+  const root = mkdtempSync(join(tmpdir(), 'sleeve-notes-config-'));
+  mkdirSync(join(root, 'config'));
+  writeFileSync(join(root, 'config/reference.config.ts'), 'export default {};\n');
+  writeFileSync(join(root, 'my-feed.config.ts'), "export default { timezone: 'Mars/Base', concerts: { calendars: [{ name: 'x', url: 'ftp://a' }] } };\n");
+  await assert.rejects(checkFeedConfig(root), (error: unknown) => error instanceof ConfigError && error.problems.length === 2);
+  writeFileSync(join(root, 'my-feed.config.ts'), "export default { timezone: 'Europe/Lisbon' };\n");
+  assert.equal((await checkFeedConfig(root)).timezone, 'Europe/Lisbon');
+});

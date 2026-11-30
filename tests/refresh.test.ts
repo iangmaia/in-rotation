@@ -97,3 +97,28 @@ test('sources get database-backed helpers', async () => {
   await refresh({ db, config, env: { DB: db }, fetch, now, budgetMs: 1000, sources: [source] });
   assert.deepEqual(seen, { known: ['known'], recent: ['known'], cached: 'v' });
 });
+
+test('final review: a refresh already running makes a second one skip', async () => {
+  const db = new LocalDatabase();
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  const slow = fakeSource('bluesky', async () => { await gate; return { items: [post('p1')], errors: [] }; });
+  const first = refresh({ db, config, env: { DB: db }, fetch, now, budgetMs: 1000, sources: [slow] });
+  await new Promise(resolve => setTimeout(resolve, 20));
+  const second = await refresh({ db, config, env: { DB: db }, fetch, now, budgetMs: 1000, sources: [slow] });
+  assert.equal(second.busy, true);
+  assert.deepEqual(second.ran, []);
+  release();
+  assert.deepEqual((await first).ran, ['bluesky']);
+  assert.equal(slow.runs, 1);
+  const later = await refresh({ db, config, env: { DB: db }, fetch, now: new Date(now.getTime() + 31 * 60_000), budgetMs: 1000, sources: [slow] });
+  assert.deepEqual(later.ran, ['bluesky'], 'the lock is released afterwards');
+});
+
+test('final review: afterSave runs only once items are stored', async () => {
+  const db = new LocalDatabase();
+  const order: string[] = [];
+  const source = fakeSource('post-concerts', async () => ({ items: [post('p1', 'post-concerts')], errors: [], afterSave: async () => { order.push(`after:${(await listItems(db, { kinds: ['post'], order: 'desc', limit: 5 })).length}`); } }));
+  await refresh({ db, config, env: { DB: db }, fetch, now, budgetMs: 1000, sources: [source] });
+  assert.deepEqual(order, ['after:1']);
+});

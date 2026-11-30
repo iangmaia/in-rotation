@@ -157,3 +157,21 @@ test('ids longer than a MySQL key are shortened consistently', async () => {
   await replaceItems(db, 'bluesky', ['post'], [post(long, '2026-11-01T00:00:00.000Z')], now);
   assert.equal((await listItems(db, { kinds: ['post'], order: 'desc', limit: 5 })).length, 1);
 });
+
+test('final review: new items are written in batches', async () => {
+  const { countingDatabase } = await import('./count-db.ts');
+  const { database, operations } = countingDatabase(new LocalDatabase());
+  await saveItems(database, Array.from({ length: 120 }, (_, index) => post(`b${index}`, '2026-11-01T00:00:00.000Z')), now);
+  assert.ok(operations.filter(op => op === 'INSERT').length <= 3, `inserts: ${operations.filter(op => op === 'INSERT').length}`);
+  assert.equal((await listItems(database, { kinds: ['post'], order: 'desc', limit: 100 })).length, 100);
+});
+
+test('final review: a lock is held until released or expired', async () => {
+  const { acquireLock, releaseLock } = await import('../server/items.ts');
+  const db = new LocalDatabase();
+  assert.equal(await acquireLock(db, 'refresh', 60_000, now), true);
+  assert.equal(await acquireLock(db, 'refresh', 60_000, now), false);
+  assert.equal(await acquireLock(db, 'refresh', 60_000, new Date(now.getTime() + 60_001)), true, 'an expired lock can be taken');
+  await releaseLock(db, 'refresh');
+  assert.equal(await acquireLock(db, 'refresh', 60_000, now), true);
+});

@@ -144,3 +144,27 @@ test('releases include the artists the fan follows', async () => {
   await bandcampReleasesSource.run(context({ bandcamp: { fan: 'testfan', followed: true } }, fetch));
   assert.ok(calls.some(call => call.url === 'https://tractata.bandcamp.com/music'));
 });
+
+test('final review: picking artists to check takes a constant number of cache reads', async () => {
+  const artists = Array.from({ length: 300 }, (_, index) => `artist${index}`);
+  const { fetch } = fakeFetch({ '/music': '<html><body></body></html>' });
+  const ctx = context({ bandcamp: { artists, followed: false } }, fetch);
+  let reads = 0;
+  const cache = ctx.cache!;
+  await bandcampReleasesSource.run({ ...ctx, cache: { get: key => { reads++; return cache.get(key); }, set: cache.set } });
+  assert.ok(reads <= 3, `cache reads: ${reads}`);
+});
+
+test('final review: an artist page that fails is not retried every run', async () => {
+  const { fetch, calls } = fakeFetch({ 'gone.bandcamp.com/music': 404, '/music': '<html><body></body></html>' });
+  const ctx = context({ bandcamp: { artists: ['gone', ...Array.from({ length: 30 }, (_, index) => `a${index}`)], followed: false } }, fetch);
+  await bandcampReleasesSource.run(ctx);
+  await bandcampReleasesSource.run(ctx);
+  assert.equal(calls.filter(call => call.url.startsWith('https://gone.bandcamp.com')).length, 1);
+});
+
+test('final review: an empty answer from a fan with items keeps the stored wishlist', async () => {
+  const page = fanPage.replace('&quot;wishlist_data&quot;:{&quot;item_count&quot;:2}', '&quot;wishlist_data&quot;:{&quot;item_count&quot;:2},&quot;collection_data&quot;:{&quot;item_count&quot;:1}');
+  const { fetch } = fakeFetch({ 'bandcamp.com/testfan': page, 'wishlist_items': { unexpected: true }, 'collection_items': { unexpected: true } });
+  await assert.rejects(bandcampFanSource.run(context({ bandcamp: { fan: 'testfan' } }, fetch)), /no items/);
+});

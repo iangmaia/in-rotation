@@ -27,6 +27,7 @@ export function storageId(id: string): string {
   return id.length <= MAX_ID ? id : `${id.slice(0, MAX_ID - 20)}#${fnv1a64(id)}`;
 }
 const CHUNK = 100;
+const INSERT_BATCH = 50;
 const DAY = 24 * 60 * 60 * 1000;
 
 /** Creates the tables once per database binding. A failed attempt is retried on the next call. */
@@ -74,21 +75,32 @@ export async function saveItems(db: Database, items: FeedItem[], now: Date): Pro
     const rows = await all<{ id: string; payload: string }>(db.prepare(`SELECT id, payload FROM sn_items WHERE id IN (${placeholders(group.length)})`).bind(...group));
     for (const row of rows) stored.set(row.id, row.payload);
   }
+  const fresh = unique.filter(item => !stored.has(item.id));
+  const changed = unique.filter(item => stored.has(item.id) && stored.get(item.id) !== JSON.stringify(item));
   let inserted = 0;
-  for (const item of unique) {
-    const payload = JSON.stringify(item);
-    const previous = stored.get(item.id);
-    if (previous === payload) continue;
-    if (previous === undefined) {
-      try {
-        await db.prepare('INSERT INTO sn_items (id, source, kind, at, payload, seen_at) VALUES (?, ?, ?, ?, ?, ?)').bind(item.id, item.source, item.kind, item.at, payload, now.toISOString()).run();
-        inserted++;
-        continue;
-      } catch (error) {
-        if (!isDuplicate(error)) throw error;
+  // New items go in as multi-row INSERTs: a first import can be hundreds of rows, and each
+  // statement is a round trip to the database. A batch that collides falls back to one row at a time.
+  for (let index = 0; index < fresh.length; index += INSERT_BATCH) {
+    const batch = fresh.slice(index, index + INSERT_BATCH);
+    const rows = batch.flatMap(item => [item.id, item.source, item.kind, item.at, JSON.stringify(item), now.toISOString()]);
+    try {
+      await db.prepare(`INSERT INTO sn_items (id, source, kind, at, payload, seen_at) VALUES ${batch.map(() => '(?, ?, ?, ?, ?, ?)').join(', ')}`).bind(...rows).run();
+      inserted += batch.length;
+    } catch (error) {
+      if (!isDuplicate(error)) throw error;
+      for (const item of batch) {
+        try {
+          await db.prepare('INSERT INTO sn_items (id, source, kind, at, payload, seen_at) VALUES (?, ?, ?, ?, ?, ?)').bind(item.id, item.source, item.kind, item.at, JSON.stringify(item), now.toISOString()).run();
+          inserted++;
+        } catch (rowError) {
+          if (!isDuplicate(rowError)) throw rowError;
+          changed.push(item);
+        }
       }
     }
-    await db.prepare('UPDATE sn_items SET source = ?, kind = ?, at = ?, payload = ? WHERE id = ?').bind(item.source, item.kind, item.at, payload, item.id).run();
+  }
+  for (const item of changed) {
+    await db.prepare('UPDATE sn_items SET source = ?, kind = ?, at = ?, payload = ? WHERE id = ?').bind(item.source, item.kind, item.at, JSON.stringify(item), item.id).run();
   }
   return inserted;
 }
@@ -129,7 +141,11 @@ export async function listItems(db: Database, q: { kinds: ItemKind[]; before?: s
   const limit = Number.isFinite(q.limit) ? Math.min(100, Math.max(1, Math.trunc(q.limit))) : 1;
   const where = [`kind IN (${placeholders(q.kinds.length)})`];
   const values: string[] = [...q.kinds];
-  if (q.before) { where.push('at < ?'); values.push(q.before); }
+  if (q.before) {
+    // "at|id" pages exactly; a bare time is accepted too.
+    const [at, id] = q.before.split('|');
+    if (id) { where.push('(at < ? OR (at = ? AND id < ?))'); values.push(at, at, id); } else { where.push('at < ?'); values.push(at); }
+  }
   if (q.after) { where.push('at > ?'); values.push(q.after); }
   const direction = q.order === 'asc' ? 'ASC' : 'DESC';
   const rows = await all<{ payload: string }>(db.prepare(`SELECT payload FROM sn_items WHERE ${where.join(' AND ')} ORDER BY at ${direction}, id ${direction} LIMIT ${limit}`).bind(...values));
@@ -208,4 +224,24 @@ export async function calendarToken(db: Database, rotate = false): Promise<strin
   const token = randomToken();
   await upsert(db, 'sn_settings', 'setting_key', 'calendar_token', { payload: JSON.stringify(token) });
   return token;
+}
+
+/** Takes a named lock until `ttlMs` from now. False while someone else holds an unexpired one. */
+export async function acquireLock(db: Database, name: string, ttlMs: number, now: Date): Promise<boolean> {
+  await ensureSchema(db);
+  const key = `lock:${name}`;
+  const expires = now.getTime() + ttlMs;
+  try {
+    await db.prepare('INSERT INTO sn_cache (cache_key, payload, expires_at) VALUES (?, ?, ?)').bind(key, 'true', expires).run();
+    return true;
+  } catch (error) {
+    if (!isDuplicate(error)) throw error;
+  }
+  // The row exists: take it over only if it has expired. Exactly one caller's UPDATE can match.
+  return changes(await db.prepare('UPDATE sn_cache SET expires_at = ? WHERE cache_key = ? AND expires_at <= ?').bind(expires, key, now.getTime()).run()) > 0;
+}
+
+export async function releaseLock(db: Database, name: string): Promise<void> {
+  await ensureSchema(db);
+  await db.prepare('DELETE FROM sn_cache WHERE cache_key = ?').bind(`lock:${name}`).run();
 }

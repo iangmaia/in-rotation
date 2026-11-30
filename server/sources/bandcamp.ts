@@ -14,19 +14,29 @@ const HOUR = 3600_000;
 const ARTISTS_PER_RUN = 30;
 const RELEASES_PER_ARTIST = 4;
 const ALBUM_PAGES_PER_RUN = 45;
+const RECHECK_MS = 12 * HOUR;
+const CHECKED_KEY = 'bandcamp-artists-checked';
 
 function squash(text: string): string {
   return text.replace(/\s+/g, ' ').trim();
 }
 
-export function parseFanId(html: string): number {
+function fanBlob(html: string): Record<string, unknown> {
   const doc = parseDocument(html);
   const element = findOne(node => getAttributeValue(node, 'id') === 'pagedata', doc.children);
-  try {
-    const id = Number(obj(obj(JSON.parse(getAttributeValue(element!, 'data-blob') ?? '')).fan_data).fan_id);
-    if (Number.isInteger(id) && id > 0) return id;
-  } catch { /* fall through */ }
+  try { return obj(JSON.parse((element && getAttributeValue(element, 'data-blob')) ?? '')); } catch { return {}; }
+}
+
+export function parseFanId(html: string): number {
+  const id = Number(obj(fanBlob(html).fan_data).fan_id);
+  if (Number.isInteger(id) && id > 0) return id;
   throw new SourceError('no fan id on the fan page');
+}
+
+/** How many items the fan page says the wishlist and collection hold. */
+function fanCounts(html: string): number {
+  const blob = fanBlob(html);
+  return (Number(obj(blob.wishlist_data).item_count) || 0) + (Number(obj(blob.collection_data).item_count) || 0);
 }
 
 export async function fetchFanList(ctx: SourceContext, fanId: number, list: FanList, max: number): Promise<unknown[]> {
@@ -57,8 +67,12 @@ function fanItem(raw: unknown, kind: 'wish' | 'collected'): WishItem | null {
   return { id: `bandcamp:${kind}:${url}`, source: 'bandcamp-fan', kind, at, url, artist: str(item.band_name), title: str(item.item_title), image: artUrl(item.item_art_id) };
 }
 
+async function fanPage(ctx: SourceContext, fan: string): Promise<string> {
+  return getText(ctx.fetch, `https://bandcamp.com/${encodeURIComponent(fan)}`);
+}
+
 async function fanId(ctx: SourceContext, fan: string): Promise<number> {
-  return parseFanId(await getText(ctx.fetch, `https://bandcamp.com/${encodeURIComponent(fan)}`));
+  return parseFanId(await fanPage(ctx, fan));
 }
 
 export const bandcampFanSource: Source = {
@@ -66,9 +80,13 @@ export const bandcampFanSource: Source = {
   intervalMinutes: 360,
   enabled: ctx => Boolean(ctx.config.bandcamp.fan),
   async run(ctx) {
-    const id = await fanId(ctx, ctx.config.bandcamp.fan!);
+    const page = await fanPage(ctx, ctx.config.bandcamp.fan!);
+    const id = parseFanId(page);
     const [wishlist, collection] = await Promise.all([fetchFanList(ctx, id, 'wishlist_items', 200), fetchFanList(ctx, id, 'collection_items', 100)]);
     const items = [...wishlist.map(raw => fanItem(raw, 'wish')), ...collection.map(raw => fanItem(raw, 'collected'))].filter((item): item is WishItem => item !== null);
+    // An empty answer for a fan whose page lists items means Bandcamp changed something;
+    // replacing would wipe the stored wishlist, so fail and keep it.
+    if (!items.length && fanCounts(page) > 0) throw new SourceError('Bandcamp returned no items for a fan who has some');
     return { items, replaceKinds: ['wish', 'collected'], errors: [] };
   },
 };
@@ -149,11 +167,11 @@ export const bandcampReleasesSource: Source = {
   enabled: ctx => ctx.config.bandcamp.artists.length > 0 || Boolean(ctx.config.bandcamp.followed && ctx.config.bandcamp.fan),
   async run(ctx) {
     const errors: string[] = [];
-    const due: string[] = [];
-    for (const artist of await watchedArtists(ctx, errors)) {
-      if (due.length >= ARTISTS_PER_RUN) break;
-      if (!await ctx.cache?.get(`bandcamp-artist:${artist}`)) due.push(artist);
-    }
+    const artists = await watchedArtists(ctx, errors);
+    // When each artist was last checked, kept as one cache entry so picking costs one read, not one per artist.
+    const checked = await ctx.cache?.get<Record<string, number>>(CHECKED_KEY) ?? {};
+    const due = artists.filter(artist => !checked[artist] || ctx.now.getTime() - checked[artist] >= RECHECK_MS).slice(0, ARTISTS_PER_RUN);
+    const finished = new Set<string>();
     let albumPages = ALBUM_PAGES_PER_RUN;
     const results = await mapLimit(due, 4, async artist => {
       const page = await getText(ctx.fetch, `${artist}/music`);
@@ -180,14 +198,22 @@ export const bandcampReleasesSource: Source = {
           errors.push(describeFailure(entry.url, error));
         }
       }
-      if (complete) await ctx.cache?.set(`bandcamp-artist:${artist}`, true, 12 * HOUR);
+      if (complete) finished.add(artist);
       return releases;
     });
     const items: ReleaseItem[] = [];
     results.forEach((result, index) => {
       if (result.status === 'fulfilled') items.push(...result.value);
-      else errors.push(describeFailure(due[index], result.reason));
+      else {
+        errors.push(describeFailure(due[index], result.reason));
+        finished.add(due[index]); // A failing page waits its turn like the others instead of taking a slot every run.
+      }
     });
+    const watched = new Set(artists);
+    const next: Record<string, number> = {};
+    for (const [artist, at] of Object.entries(checked)) if (watched.has(artist)) next[artist] = at;
+    for (const artist of finished) next[artist] = ctx.now.getTime();
+    await ctx.cache?.set(CHECKED_KEY, next, 30 * 24 * HOUR);
     return { items, errors };
   },
 };

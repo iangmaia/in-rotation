@@ -1,7 +1,7 @@
 import type { FeedConfig } from '../config/schema.ts';
 import type { PostItem, SourceId, SourceStatus } from '../shared/types.ts';
 import type { Database } from './db.ts';
-import { cacheGet, cacheSet, existingIds, listItems, listRuns, prune, recordRun, replaceItems, saveItems } from './items.ts';
+import { acquireLock, cacheGet, cacheSet, existingIds, listItems, listRuns, prune, recordRun, releaseLock, replaceItems, saveItems } from './items.ts';
 import type { Fetcher } from './sources/http.ts';
 import { SOURCES } from './sources/index.ts';
 import type { FeedEnv, Source, SourceContext, SourceResult } from './sources/types.ts';
@@ -15,9 +15,23 @@ function withTimeout(promise: Promise<SourceResult>, ms: number): Promise<Outcom
   return Promise.race([run, timeout]).finally(() => clearTimeout(timer));
 }
 
-/** Runs every enabled source whose interval has passed, each within `budgetMs`, and stores what they return. */
-export async function refresh(input: { db: Database; config: FeedConfig; env: FeedEnv; fetch: Fetcher; now: Date; budgetMs: number; sources?: Source[] }): Promise<{ ran: SourceId[]; skipped: SourceId[]; failed: SourceId[] }> {
-  const { db, config, env, fetch, now, budgetMs, sources = SOURCES } = input;
+/**
+ * Runs every enabled source whose interval has passed, each within `budgetMs`, and stores what they return.
+ * Only one refresh runs at a time: /api/refresh is public, so a second caller gets `busy` instead of
+ * repeating the scraping and paid API calls.
+ */
+export async function refresh(input: { db: Database; config: FeedConfig; env: FeedEnv; fetch: Fetcher; now: Date; budgetMs: number; sources?: Source[] }): Promise<{ ran: SourceId[]; skipped: SourceId[]; failed: SourceId[]; busy?: true }> {
+  const { db, sources = SOURCES } = input;
+  if (!await acquireLock(db, 'refresh', input.budgetMs + 60_000, new Date())) return { ran: [], skipped: sources.map(source => source.id), failed: [], busy: true };
+  try {
+    return await runDue({ ...input, sources });
+  } finally {
+    await releaseLock(db, 'refresh');
+  }
+}
+
+async function runDue(input: { db: Database; config: FeedConfig; env: FeedEnv; fetch: Fetcher; now: Date; budgetMs: number; sources: Source[] }): Promise<{ ran: SourceId[]; skipped: SourceId[]; failed: SourceId[] }> {
+  const { db, config, env, fetch, now, budgetMs, sources } = input;
   const ctx: SourceContext = {
     config, env, fetch, now,
     knownIds: ids => existingIds(db, ids),
@@ -38,6 +52,7 @@ export async function refresh(input: { db: Database; config: FeedConfig; env: Fe
       const { items, replaceKinds, errors } = outcome.result;
       try {
         status.saved = replaceKinds ? await replaceItems(db, source.id, replaceKinds, items, now) : await saveItems(db, items, now);
+        await outcome.result.afterSave?.();
         status.lastOkAt = now.toISOString();
         status.error = errors.length ? errors.join('; ') : null;
       } catch (error) {
