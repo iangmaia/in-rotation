@@ -65,7 +65,7 @@ All optional. Each one turns a source on.
 | `TICKETMASTER_API_KEY` | Concert suggestions from Ticketmaster. [Get one](https://developer.ticketmaster.com/). |
 | `INSTAGRAM_ACCESS_TOKEN`, `INSTAGRAM_USER_ID` | The Instagram accounts in your config, through your own Meta app and an Instagram business or creator account ([Business Discovery](https://developers.facebook.com/docs/instagram-platform/instagram-api-with-facebook-login/business-discovery)). `INSTAGRAM_GRAPH_VERSION` overrides the API version (default `v24.0`). |
 | `DISCOGS_TOKEN` | Only for a private Discogs wantlist. |
-| `ANTHROPIC_API_KEY` | Finds concert dates in the posts you follow. |
+| `ANTHROPIC_API_KEY` | Finds concert dates in the posts you follow, with Claude. `ANTHROPIC_MODEL` picks the model (default `claude-opus-5-5`); only posts that name a day and a show word are sent, each once. |
 
 ## How the sources work, and their limits
 

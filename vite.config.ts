@@ -47,7 +47,7 @@ function localApi(root: string, mode: string, origin: string): Plugin {
           const feedEnv: FeedEnv = {
             DB: db, LASTFM_API_KEY: fixtures ? 'fixture' : env.LASTFM_API_KEY, TICKETMASTER_API_KEY: env.TICKETMASTER_API_KEY,
             INSTAGRAM_ACCESS_TOKEN: env.INSTAGRAM_ACCESS_TOKEN, INSTAGRAM_USER_ID: env.INSTAGRAM_USER_ID, INSTAGRAM_GRAPH_VERSION: env.INSTAGRAM_GRAPH_VERSION,
-            DISCOGS_TOKEN: env.DISCOGS_TOKEN, ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY,
+            DISCOGS_TOKEN: env.DISCOGS_TOKEN, ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY, ANTHROPIC_MODEL: env.ANTHROPIC_MODEL,
           };
           const headers = Object.fromEntries(Object.entries(req.headers).filter((entry): entry is [string, string] => typeof entry[1] === 'string'));
           const response = await handleApp(new Request(origin + path, { method: req.method, headers, ...(chunks.length ? { body: Buffer.concat(chunks) } : {}) }), feedEnv, config, fixtures ? { fetch: fixtureFetch } : {});

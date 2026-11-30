@@ -13,6 +13,8 @@ export interface FeedEnv {
   INSTAGRAM_GRAPH_VERSION?: string;
   DISCOGS_TOKEN?: string;
   ANTHROPIC_API_KEY?: string;
+  /** Model for finding concert dates in posts. Defaults to claude-opus-5-5. */
+  ANTHROPIC_MODEL?: string;
 }
 
 /** What a source gets. The optional members come from the database; refresh fills them in. */
