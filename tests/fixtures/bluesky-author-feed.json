@@ -1,0 +1,54 @@
+{
+  "feed": [
+    {
+      "post": {
+        "uri": "at://did:plc:label/app.bsky.feed.post/3kimages",
+        "author": { "did": "did:plc:label", "handle": "ok.bsky.social", "displayName": "Okay Records", "avatar": "https://cdn.bsky.app/img/avatar/plain/ok.jpg" },
+        "record": { "$type": "app.bsky.feed.post", "text": "", "createdAt": "2026-11-29T10:00:00.000Z" },
+        "embed": {
+          "$type": "app.bsky.embed.images#view",
+          "images": [
+            { "thumb": "https://cdn.bsky.app/img/feed_thumbnail/plain/1.jpg", "fullsize": "https://cdn.bsky.app/img/feed_fullsize/plain/1.jpg", "alt": "Front cover" },
+            { "thumb": "https://cdn.bsky.app/img/feed_thumbnail/plain/2.jpg", "fullsize": "https://cdn.bsky.app/img/feed_fullsize/plain/2.jpg", "alt": "" }
+          ]
+        },
+        "indexedAt": "2026-11-29T10:00:01.000Z"
+      }
+    },
+    {
+      "post": {
+        "uri": "at://did:plc:label/app.bsky.feed.post/3klink",
+        "author": { "did": "did:plc:label", "handle": "ok.bsky.social", "displayName": "Okay Records" },
+        "record": { "$type": "app.bsky.feed.post", "text": "New record out Friday 🎷", "createdAt": "2026-11-28T09:30:00.000Z" },
+        "embed": {
+          "$type": "app.bsky.embed.external#view",
+          "external": { "uri": "https://okay.bandcamp.com/album/new", "title": "New by Okay", "description": "", "thumb": "https://cdn.bsky.app/img/feed_thumbnail/plain/card.jpg" }
+        }
+      }
+    },
+    {
+      "post": {
+        "uri": "at://did:plc:other/app.bsky.feed.post/3krepost",
+        "author": { "did": "did:plc:other", "handle": "someone.bsky.social", "displayName": "Someone" },
+        "record": { "$type": "app.bsky.feed.post", "text": "Reposted thing", "createdAt": "2026-11-27T08:00:00.000Z" }
+      },
+      "reason": { "$type": "app.bsky.feed.defs#reasonRepost", "by": { "handle": "ok.bsky.social" } }
+    },
+    {
+      "post": {
+        "uri": "at://did:plc:label/app.bsky.feed.post/3kvideo",
+        "author": { "did": "did:plc:label", "handle": "ok.bsky.social", "displayName": "Okay Records" },
+        "record": { "$type": "app.bsky.feed.post", "text": "Live from the studio", "createdAt": "2026-11-26T20:00:00.000Z" },
+        "embed": { "$type": "app.bsky.embed.video#view", "thumbnail": "https://video.bsky.app/thumb.jpg", "alt": "Studio session" }
+      }
+    },
+    {
+      "post": {
+        "uri": "at://did:plc:label/app.bsky.feed.post/3kmerch",
+        "author": { "did": "did:plc:label", "handle": "ok.bsky.social", "displayName": "Okay Records" },
+        "record": { "$type": "app.bsky.feed.post", "text": "Merch restock: tote bags", "createdAt": "2026-11-25T12:00:00.000Z" }
+      }
+    }
+  ],
+  "cursor": "2026-11-25T12:00:00.000Z"
+}

@@ -1,0 +1,20 @@
+[
+  {
+    "id": "111",
+    "created_at": "2026-11-29T18:00:00.000Z",
+    "url": "https://mastodon.social/@band/111",
+    "content": "<p>Tour dates are up &amp; tickets on sale Friday.</p><p>See you there<br />Lisbon first</p>",
+    "account": { "acct": "band", "username": "band", "display_name": "The Band", "avatar": "https://files.mastodon.social/avatar.png", "url": "https://mastodon.social/@band" },
+    "media_attachments": [ { "type": "image", "url": "https://files.mastodon.social/poster.jpg", "preview_url": "https://files.mastodon.social/poster_small.jpg", "description": "Tour poster" } ],
+    "card": { "url": "https://band.example/tour", "title": "Tour 2027", "image": "https://band.example/card.jpg" }
+  },
+  {
+    "id": "112",
+    "created_at": "2026-11-28T10:00:00.000Z",
+    "url": "https://mastodon.social/@band/112",
+    "content": "<p>Listening back to the masters.</p>",
+    "account": { "acct": "band", "username": "band", "display_name": "", "avatar": null, "url": "https://mastodon.social/@band" },
+    "media_attachments": [],
+    "card": null
+  }
+]
