@@ -1,5 +1,6 @@
 import { resolveConfig, type FeedConfigInput } from '../config/schema.ts';
 import { LocalDatabase } from '../server/local-db.ts';
+import { cacheGet, cacheSet, existingIds } from '../server/items.ts';
 import type { Fetcher } from '../server/sources/http.ts';
 import type { FeedEnv, SourceContext } from '../server/sources/types.ts';
 
@@ -30,6 +31,12 @@ export function fakeFetch(routes: Record<string, Route>): { fetch: Fetcher; call
   return { fetch, calls };
 }
 
+/** A source context over an in-memory database, with the database-backed helpers refresh would provide. */
 export function context(config: FeedConfigInput, fetch: Fetcher, env: Partial<FeedEnv> = {}, now = new Date('2026-11-30T12:00:00.000Z')): SourceContext {
-  return { config: resolveConfig(config), env: { DB: new LocalDatabase(), ...env }, fetch, now };
+  const DB = env.DB ?? new LocalDatabase();
+  return {
+    config: resolveConfig(config), env: { ...env, DB }, fetch, now,
+    knownIds: ids => existingIds(DB, ids),
+    cache: { get: key => cacheGet(DB, key, now), set: (key, value, ttlMs) => cacheSet(DB, key, value, ttlMs, now) },
+  };
 }
