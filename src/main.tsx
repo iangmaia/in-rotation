@@ -8,6 +8,8 @@ import '@fontsource/special-elite';
 import App from './App.tsx';
 import './styles/base.css';
 import './styles/feed.css';
+import './styles/wishlist.css';
+import './styles/concerts.css';
 // Last, so a fork's my-theme.css overrides everything above.
 import 'virtual:feed-theme';
 

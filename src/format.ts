@@ -38,3 +38,19 @@ export function sourceLabel(source: SourceId): string {
 export function listJoin(items: string[]): string {
   return items.length <= 1 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
 }
+
+/** The calendar day, weekday and start time of a show in `timeZone`. All-day events are calendar dates, read in UTC. */
+export function concertDate(item: { startsAt: string; allDay: boolean }, timeZone: string): { day: string; weekday: string; time: string | null } {
+  const zone = item.allDay ? 'UTC' : timeZone;
+  const date = new Date(item.startsAt);
+  return {
+    day: new Intl.DateTimeFormat('en-GB', { day: 'numeric', timeZone: zone }).format(date),
+    weekday: new Intl.DateTimeFormat('en-GB', { weekday: 'short', timeZone: zone }).format(date),
+    time: item.allDay ? null : new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: zone }).format(date),
+  };
+}
+
+/** "December 2026". */
+export function monthHeading(iso: string, timeZone: string): string {
+  return new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone }).format(new Date(iso));
+}

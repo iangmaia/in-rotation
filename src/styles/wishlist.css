@@ -1,0 +1,9 @@
+/* The wishlist: a crate of covers, 4 / 3 / 2 across. */
+.record-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 30px 20px; margin-top: 22px }
+.record-card { display: block; text-decoration: none }
+.record-card:hover .cover { border-color: var(--ink) }
+.record-grid .record-artist { margin-top: 10px; font-size: 12px }
+.card-title { font: 700 17px/1.2 var(--bodoni); margin-top: 3px; overflow-wrap: anywhere }
+.record-grid .note { font-size: 12px; margin-top: 4px }
+@media (max-width: 760px) { .record-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) } }
+@media (max-width: 480px) { .record-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 14px } }

@@ -132,7 +132,9 @@ test('app: dismiss hides a suggestion', async () => {
   const { db, call, ownerPost } = app();
   await saveItems(db, [concert('ticketmaster:1', '2026-12-05T19:00:00.000Z')], now);
   assert.equal((await ownerPost('/api/owner/dismiss', { id: 'ticketmaster:1' })).status, 204);
-  assert.deepEqual((await call('/api/concerts')).body.suggestions, []);
+  const after = await call('/api/concerts');
+  assert.deepEqual(after.body.suggestions, []);
+  assert.equal(after.headers.get('cache-control'), 'no-store', 'owner changes show on the next load');
 });
 
 test('app: concerts drop past shows and duplicates', async () => {

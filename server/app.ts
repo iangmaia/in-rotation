@@ -30,6 +30,7 @@ function json(body: unknown, status = 200, cache = 'no-store'): Response {
   return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': cache } });
 }
 
+// Concerts are not cached: the owner's saves and hides must show on the next load.
 const PUBLIC_CACHE = 'public, max-age=60';
 
 function sameOrigin(request: Request): boolean {
@@ -140,7 +141,7 @@ export async function handleApp(request: Request, env: FeedEnv, config: FeedConf
       GET: async () => json({
         suggestions: await upcomingSuggestions(env, config, now),
         calendar: config.concerts.publicCalendar ? await listEvents(env.DB, new Date(now.getTime() - 6 * HOUR).toISOString()) : null,
-      }, 200, PUBLIC_CACHE),
+      }),
     },
     '/api/now-playing': { GET: async () => json({ nowPlaying: await nowPlaying(env, config, fetch, now) }) },
     '/api/status': {

@@ -1,0 +1,34 @@
+/* Concerts: a saved calendar, then suggestions, each set out by month. */
+.concerts { padding-top: 8px }
+.concert-section + .concert-section { margin-top: 48px }
+.section-heading { font: 700 25px/1.2 var(--bodoni); text-transform: uppercase; letter-spacing: .04em; word-spacing: .12em }
+.calendar-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; margin: 14px 0 6px }
+.month { margin-top: 22px }
+.month-heading { font: 700 19px/1.2 var(--bodoni); text-transform: uppercase; letter-spacing: .04em; border-bottom: 1px solid var(--ink); padding-bottom: 8px }
+.concert { display: grid; grid-template-columns: 64px 1fr auto; gap: 18px; padding: 16px 0; border-bottom: 1px solid var(--hair) }
+.concert-date { display: flex; flex-direction: column; align-items: center }
+.concert-day { font: 700 34px/1 var(--bodoni) }
+.concert-weekday { font: 700 11.5px/1.4 var(--futura); letter-spacing: .12em; text-transform: uppercase; margin-top: 4px }
+.concert-name { font: 600 14px/1.35 var(--futura); letter-spacing: .07em; text-transform: uppercase; margin-bottom: 3px; overflow-wrap: anywhere }
+.concert-origin { font: italic 400 13px/1.4 var(--bodoni); color: var(--soft); margin-top: 2px }
+.concert-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; margin-top: 6px }
+.concert-side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; text-align: right }
+.concert-time { font: 700 17px/1.2 var(--bodoni) }
+.concert-link { font-size: 13px; padding: 6px 0 }
+.primary.small { padding: 10px 16px; font-size: 11px }
+.add-show, .subscribe { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 20px; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); padding: 18px 0; margin: 12px 0 }
+.subscribe { grid-template-columns: 1fr; border-top: 0; padding-top: 6px }
+.field { display: flex; flex-direction: column; gap: 4px; font: 700 11.5px/1.3 var(--futura); letter-spacing: .1em; text-transform: uppercase }
+.field em { font-style: italic; font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--soft) }
+.field input { border: 0; border-bottom: 1px solid var(--ink); border-radius: 0; background: transparent; min-height: 40px; padding: 6px 2px; font: 400 15px/1.3 var(--futura); letter-spacing: 0; text-transform: none; outline: none }
+.field input:focus-visible { border-bottom-width: 2px }
+.wide { grid-column: 1 / -1 }
+.form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px }
+.confirm-strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; border-top: 1px solid var(--ink); padding-top: 12px }
+.confirm-strip p { font: italic 400 15px/1.4 var(--bodoni) }
+@media (max-width: 480px) {
+  .concert { grid-template-columns: 48px 1fr; gap: 12px }
+  .concert-side { grid-column: 2; flex-direction: row; align-items: baseline; justify-content: flex-start; gap: 16px; text-align: left }
+  .concert-day { font-size: 28px }
+  .add-show { grid-template-columns: 1fr }
+}

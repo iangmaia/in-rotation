@@ -31,3 +31,16 @@ test('sourceLabel and listJoin read naturally', () => {
   assert.equal(listJoin(['Bluesky', 'Last.fm']), 'Bluesky and Last.fm');
   assert.equal(listJoin(['Bluesky', 'Last.fm', 'Bandcamp']), 'Bluesky, Last.fm and Bandcamp');
 });
+
+test('concertDate shows the local day, and no time for all-day events', async () => {
+  const { concertDate } = await import('../src/format.ts');
+  assert.deepEqual(concertDate({ startsAt: '2026-12-05T23:30:00.000Z', allDay: false }, 'Europe/Amsterdam'), { day: '6', weekday: 'Sun', time: '00:30' });
+  assert.deepEqual(concertDate({ startsAt: '2026-12-05T19:00:00.000Z', allDay: false }, 'UTC'), { day: '5', weekday: 'Sat', time: '19:00' });
+  assert.deepEqual(concertDate({ startsAt: '2027-01-15T00:00:00.000Z', allDay: true }, 'America/Sao_Paulo'), { day: '15', weekday: 'Fri', time: null });
+});
+
+test('monthHeading names the month in the zone', async () => {
+  const { monthHeading } = await import('../src/format.ts');
+  assert.equal(monthHeading('2026-11-30T23:30:00.000Z', 'Europe/Amsterdam'), 'December 2026');
+  assert.equal(monthHeading('2026-11-30T23:30:00.000Z', 'UTC'), 'November 2026');
+});

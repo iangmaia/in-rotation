@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
-export type Path = '/' | '/wishlist' | '/concerts' | '/make-your-own';
-const PATHS: Path[] = ['/', '/wishlist', '/concerts', '/make-your-own'];
+export type Path = '/' | '/wishlist' | '/concerts' | '/make-your-own' | '/owner';
+const PATHS: Path[] = ['/', '/wishlist', '/concerts', '/make-your-own', '/owner'];
 
 export function toPath(pathname: string): Path {
   const clean = pathname.replace(/\/+$/, '') || '/';
