@@ -1,0 +1,191 @@
+import { all, changes, isDuplicate, type Database } from './db.ts';
+import type { FeedItem, ItemKind, SavedEvent, SourceId, SourceStatus } from '../shared/types.ts';
+
+// Portable between Spacefast's MySQL and local SQLite: no upsert syntax, no
+// CREATE INDEX, literal LIMITs. Times are ISO-8601 UTC strings, so string order
+// is time order.
+const SCHEMA = [
+  'CREATE TABLE IF NOT EXISTS sn_items (id VARCHAR(191) PRIMARY KEY, source VARCHAR(32) NOT NULL, kind VARCHAR(16) NOT NULL, at VARCHAR(32) NOT NULL, payload MEDIUMTEXT NOT NULL, seen_at VARCHAR(32) NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS sn_runs (source VARCHAR(32) PRIMARY KEY, payload MEDIUMTEXT NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS sn_cache (cache_key VARCHAR(191) PRIMARY KEY, payload MEDIUMTEXT NOT NULL, expires_at BIGINT NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS sn_events (id VARCHAR(191) PRIMARY KEY, starts_at VARCHAR(32) NOT NULL, payload MEDIUMTEXT NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS sn_dismissed (id VARCHAR(191) PRIMARY KEY, dismissed_at VARCHAR(32) NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS sn_settings (setting_key VARCHAR(191) PRIMARY KEY, payload MEDIUMTEXT NOT NULL)',
+];
+
+const ready = new WeakMap<Database, Promise<void>>();
+const CHUNK = 100;
+const DAY = 24 * 60 * 60 * 1000;
+
+/** Creates the tables once per database binding. A failed attempt is retried on the next call. */
+export function ensureSchema(db: Database): Promise<void> {
+  let promise = ready.get(db);
+  if (!promise) {
+    promise = (async () => { for (const sql of SCHEMA) await db.exec(sql); })();
+    promise.catch(() => ready.delete(db));
+    ready.set(db, promise);
+  }
+  return promise;
+}
+
+function placeholders(count: number): string {
+  return Array.from({ length: count }, () => '?').join(', ');
+}
+
+function chunks<T>(values: T[]): T[][] {
+  const result: T[][] = [];
+  for (let index = 0; index < values.length; index += CHUNK) result.push(values.slice(index, index + CHUNK));
+  return result;
+}
+
+/** UPDATE, then INSERT when nothing matched. MySQL reports 0 for an unchanged row, which the duplicate check absorbs. */
+async function upsert(db: Database, table: string, keyColumn: string, key: string, values: Record<string, string | number>): Promise<'inserted' | 'updated'> {
+  const columns = Object.keys(values);
+  const update = () => db.prepare(`UPDATE ${table} SET ${columns.map(column => `${column} = ?`).join(', ')} WHERE ${keyColumn} = ?`).bind(...columns.map(column => values[column]), key).run();
+  if (changes(await update()) > 0) return 'updated';
+  try {
+    await db.prepare(`INSERT INTO ${table} (${keyColumn}, ${columns.join(', ')}) VALUES (${placeholders(columns.length + 1)})`).bind(key, ...columns.map(column => values[column])).run();
+    return 'inserted';
+  } catch (error) {
+    if (!isDuplicate(error)) throw error;
+    await update();
+    return 'updated';
+  }
+}
+
+/** Stores items, writing only new or changed ones. Returns how many were new. */
+export async function saveItems(db: Database, items: FeedItem[], now: Date): Promise<number> {
+  await ensureSchema(db);
+  const unique = [...new Map(items.map(item => [item.id, item])).values()];
+  const stored = new Map<string, string>();
+  for (const group of chunks(unique.map(item => item.id))) {
+    const rows = await all<{ id: string; payload: string }>(db.prepare(`SELECT id, payload FROM sn_items WHERE id IN (${placeholders(group.length)})`).bind(...group));
+    for (const row of rows) stored.set(row.id, row.payload);
+  }
+  let inserted = 0;
+  for (const item of unique) {
+    const payload = JSON.stringify(item);
+    const previous = stored.get(item.id);
+    if (previous === payload) continue;
+    if (previous === undefined) {
+      try {
+        await db.prepare('INSERT INTO sn_items (id, source, kind, at, payload, seen_at) VALUES (?, ?, ?, ?, ?, ?)').bind(item.id, item.source, item.kind, item.at, payload, now.toISOString()).run();
+        inserted++;
+        continue;
+      } catch (error) {
+        if (!isDuplicate(error)) throw error;
+      }
+    }
+    await db.prepare('UPDATE sn_items SET source = ?, kind = ?, at = ?, payload = ? WHERE id = ?').bind(item.source, item.kind, item.at, payload, item.id).run();
+  }
+  return inserted;
+}
+
+/** Stores items, then removes this source's items of these kinds that are no longer listed. */
+export async function replaceItems(db: Database, source: SourceId, kinds: ItemKind[], items: FeedItem[], now: Date): Promise<number> {
+  const inserted = await saveItems(db, items, now);
+  if (!kinds.length) return inserted;
+  const keep = new Set(items.map(item => item.id));
+  const rows = await all<{ id: string }>(db.prepare(`SELECT id FROM sn_items WHERE source = ? AND kind IN (${placeholders(kinds.length)})`).bind(source, ...kinds));
+  for (const group of chunks(rows.map(row => row.id).filter(id => !keep.has(id)))) {
+    await db.prepare(`DELETE FROM sn_items WHERE id IN (${placeholders(group.length)})`).bind(...group).run();
+  }
+  return inserted;
+}
+
+export async function existingIds(db: Database, ids: string[]): Promise<Set<string>> {
+  await ensureSchema(db);
+  const found = new Set<string>();
+  for (const group of chunks(ids)) {
+    const rows = await all<{ id: string }>(db.prepare(`SELECT id FROM sn_items WHERE id IN (${placeholders(group.length)})`).bind(...group));
+    for (const row of rows) found.add(row.id);
+  }
+  return found;
+}
+
+export async function listItems(db: Database, q: { kinds: ItemKind[]; before?: string; after?: string; order: 'asc' | 'desc'; limit: number }): Promise<FeedItem[]> {
+  await ensureSchema(db);
+  if (!q.kinds.length) return [];
+  const limit = Number.isFinite(q.limit) ? Math.min(100, Math.max(1, Math.trunc(q.limit))) : 1;
+  const where = [`kind IN (${placeholders(q.kinds.length)})`];
+  const values: string[] = [...q.kinds];
+  if (q.before) { where.push('at < ?'); values.push(q.before); }
+  if (q.after) { where.push('at > ?'); values.push(q.after); }
+  const direction = q.order === 'asc' ? 'ASC' : 'DESC';
+  const rows = await all<{ payload: string }>(db.prepare(`SELECT payload FROM sn_items WHERE ${where.join(' AND ')} ORDER BY at ${direction}, id ${direction} LIMIT ${limit}`).bind(...values));
+  return rows.map(row => JSON.parse(row.payload) as FeedItem);
+}
+
+/** Drops old posts and listening, and concerts that are over. Saved events and dismissals stay. */
+export async function prune(db: Database, now: Date): Promise<void> {
+  await ensureSchema(db);
+  await db.prepare("DELETE FROM sn_items WHERE kind IN ('post', 'listen') AND at < ?").bind(new Date(now.getTime() - 120 * DAY).toISOString()).run();
+  await db.prepare("DELETE FROM sn_items WHERE kind = 'concert' AND at < ?").bind(new Date(now.getTime() - 2 * DAY).toISOString()).run();
+}
+
+export async function recordRun(db: Database, status: SourceStatus): Promise<void> {
+  await ensureSchema(db);
+  await upsert(db, 'sn_runs', 'source', status.source, { payload: JSON.stringify(status) });
+}
+
+export async function listRuns(db: Database): Promise<SourceStatus[]> {
+  await ensureSchema(db);
+  const rows = await all<{ payload: string }>(db.prepare('SELECT payload FROM sn_runs ORDER BY source'));
+  return rows.map(row => JSON.parse(row.payload) as SourceStatus);
+}
+
+export async function cacheGet<T>(db: Database, key: string, now: Date): Promise<T | null> {
+  await ensureSchema(db);
+  const row = await db.prepare('SELECT payload, expires_at FROM sn_cache WHERE cache_key = ?').bind(key).first<{ payload: string; expires_at: number | string }>();
+  return row && Number(row.expires_at) > now.getTime() ? JSON.parse(row.payload) as T : null;
+}
+
+export async function cacheSet(db: Database, key: string, value: unknown, ttlMs: number, now: Date): Promise<void> {
+  await ensureSchema(db);
+  await upsert(db, 'sn_cache', 'cache_key', key, { payload: JSON.stringify(value), expires_at: now.getTime() + ttlMs });
+}
+
+export async function saveEvent(db: Database, event: SavedEvent): Promise<void> {
+  await ensureSchema(db);
+  await upsert(db, 'sn_events', 'id', event.id, { starts_at: event.startsAt, payload: JSON.stringify(event) });
+}
+
+export async function deleteEvent(db: Database, id: string): Promise<boolean> {
+  await ensureSchema(db);
+  return changes(await db.prepare('DELETE FROM sn_events WHERE id = ?').bind(id).run()) > 0;
+}
+
+export async function listEvents(db: Database, from?: string): Promise<SavedEvent[]> {
+  await ensureSchema(db);
+  const statement = from
+    ? db.prepare('SELECT payload FROM sn_events WHERE starts_at >= ? ORDER BY starts_at ASC, id ASC').bind(from)
+    : db.prepare('SELECT payload FROM sn_events ORDER BY starts_at ASC, id ASC');
+  return (await all<{ payload: string }>(statement)).map(row => JSON.parse(row.payload) as SavedEvent);
+}
+
+export async function dismiss(db: Database, id: string, now: Date): Promise<void> {
+  await ensureSchema(db);
+  await upsert(db, 'sn_dismissed', 'id', id, { dismissed_at: now.toISOString() });
+}
+
+export async function dismissedIds(db: Database): Promise<Set<string>> {
+  await ensureSchema(db);
+  return new Set((await all<{ id: string }>(db.prepare('SELECT id FROM sn_dismissed'))).map(row => row.id));
+}
+
+function randomToken(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+/** The secret in the calendar subscribe link. Created on first use; `rotate` replaces it. */
+export async function calendarToken(db: Database, rotate = false): Promise<string> {
+  await ensureSchema(db);
+  if (!rotate) {
+    const row = await db.prepare("SELECT payload FROM sn_settings WHERE setting_key = 'calendar_token'").first<{ payload: string }>();
+    if (row) return JSON.parse(row.payload) as string;
+  }
+  const token = randomToken();
+  await upsert(db, 'sn_settings', 'setting_key', 'calendar_token', { payload: JSON.stringify(token) });
+  return token;
+}
