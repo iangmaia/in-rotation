@@ -1,0 +1,15 @@
+{
+  "business_discovery": {
+    "username": "okayrecords",
+    "name": "Okay Records",
+    "profile_picture_url": "https://scontent.cdninstagram.com/okay.jpg",
+    "media": {
+      "data": [
+        { "id": "1801", "caption": "Pressing plant visit. Out in March.", "media_type": "IMAGE", "media_url": "https://scontent.cdninstagram.com/1801.jpg", "permalink": "https://www.instagram.com/p/AAA/", "timestamp": "2026-11-29T15:00:00+0000" },
+        { "id": "1802", "caption": "Tour teaser", "media_type": "VIDEO", "media_url": "https://scontent.cdninstagram.com/1802.mp4", "thumbnail_url": "https://scontent.cdninstagram.com/1802.jpg", "permalink": "https://www.instagram.com/reel/BBB/", "timestamp": "2026-11-28T12:30:00+0000" },
+        { "id": "1803", "media_type": "CAROUSEL_ALBUM", "media_url": "https://scontent.cdninstagram.com/1803.jpg", "permalink": "https://www.instagram.com/p/CCC/", "timestamp": "2026-11-27T09:00:00+0000" }
+      ]
+    }
+  },
+  "id": "17841400000000000"
+}

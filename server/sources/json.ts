@@ -21,7 +21,8 @@ export function opt(value: unknown): string | null {
 
 /** An ISO-8601 UTC string, or null for anything that isn't a date. */
 export function iso(value: unknown): string | null {
-  const text = str(value);
+  // Graph API writes offsets as +0000; Date wants +00:00.
+  const text = str(value).replace(/([+-]\d{2})(\d{2})$/, '$1:$2');
   if (!text) return null;
   const date = new Date(text);
   return Number.isNaN(date.getTime()) ? null : date.toISOString();

@@ -1,0 +1,11 @@
+{
+  "recenttracks": {
+    "track": [
+      { "artist": { "mbid": "", "#text": "Alice Coltrane" }, "image": [ { "size": "small", "#text": "https://lastfm.freetls.fastly.net/i/u/34s/journey.jpg" }, { "size": "extralarge", "#text": "https://lastfm.freetls.fastly.net/i/u/300x300/journey.jpg" } ], "album": { "mbid": "", "#text": "Journey in Satchidananda" }, "name": "Blue Nile", "url": "https://www.last.fm/music/Alice+Coltrane/_/Blue+Nile", "@attr": { "nowplaying": "true" } },
+      { "artist": { "#text": "Nala Sinephro" }, "image": [ { "size": "extralarge", "#text": "https://lastfm.freetls.fastly.net/i/u/300x300/2a96cbd8b46e442fc41c2b86b821562f.png" } ], "album": { "#text": "Endlessness" }, "name": "Continuum 2", "url": "https://www.last.fm/music/Nala+Sinephro/_/Continuum+2", "date": { "uts": "1764496800", "#text": "30 Nov 2025, 10:00" } },
+      { "artist": { "#text": "Nala Sinephro" }, "image": [ { "size": "extralarge", "#text": "" } ], "album": { "#text": "Endlessness" }, "name": "Continuum 1", "url": "https://www.last.fm/music/Nala+Sinephro/_/Continuum+1", "date": { "uts": "1764496200", "#text": "30 Nov 2025, 09:50" } },
+      { "artist": { "#text": "Chris Potter" }, "image": [ { "size": "extralarge", "#text": "https://lastfm.freetls.fastly.net/i/u/300x300/ghosts.jpg" } ], "album": { "#text": "Alive With Ghosts Today" }, "name": "Osawatomie Brown", "url": "https://www.last.fm/music/Chris+Potter/_/Osawatomie+Brown", "date": { "uts": "1764494400", "#text": "30 Nov 2025, 09:20" } }
+    ],
+    "@attr": { "user": "iangmaia", "page": "1", "perPage": "4", "total": "4", "totalPages": "1" }
+  }
+}
