@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#121211" media="(prefers-color-scheme: dark)" />
+    <meta name="description" content="A music feed: posts, new releases, listening, a wishlist and concerts." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>sleeve notes</title>
+    <script>
+      // Applies a saved theme before the page paints. Keep in step with src/theme.ts.
+      try {
+        var theme = localStorage.getItem('sleeve-notes:theme');
+        if (theme === 'light' || theme === 'dark') {
+          document.documentElement.dataset.theme = theme;
+          document.querySelectorAll('meta[name="theme-color"]').forEach(function (meta) { meta.content = theme === 'dark' ? '#121211' : '#f4f1ea'; });
+        }
+      } catch (error) { /* Storage is only a convenience. */ }
+    </script>
+  </head>
+  <body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "target": "ES2022", "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext", "moduleResolution": "Bundler", "jsx": "react-jsx",
+    "strict": true, "noEmit": true, "allowImportingTsExtensions": true,
+    "resolveJsonModule": true, "esModuleInterop": true, "skipLibCheck": true,
+    "types": ["node", "vite/client"]
+  },
+  "include": ["src", "shared", "server", "config", "scripts", "tests", "my-feed.config.ts", "my-feed.config.example.ts", "vite.config.ts", "playwright.config.ts"]
+}
