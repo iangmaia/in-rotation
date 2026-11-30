@@ -12,9 +12,7 @@ import { fixtureFetch, seed } from './tests/fixtures/seed.ts';
 // SLEEVE_NOTES_FIXTURES=1 serves seeded in-memory data and makes no outside requests; a request
 // header x-sleeve-notes-fixture picks a separate seeded database (name "empty" starts empty), and
 // x-sleeve-notes-visitor: 1 (or SLEEVE_NOTES_VISITOR=1) answers owner routes as Spacefast does for a visitor.
-const ORIGIN = 'http://127.0.0.1:5173';
-
-function localApi(root: string, mode: string): Plugin {
+function localApi(root: string, mode: string, origin: string): Plugin {
   const env = loadEnv(mode, root, '');
   const fixtures = Boolean(env.SLEEVE_NOTES_FIXTURES);
   const fixtureDbs = new Map<string, Promise<LocalDatabase>>();
@@ -52,7 +50,7 @@ function localApi(root: string, mode: string): Plugin {
             DISCOGS_TOKEN: env.DISCOGS_TOKEN, ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY,
           };
           const headers = Object.fromEntries(Object.entries(req.headers).filter((entry): entry is [string, string] => typeof entry[1] === 'string'));
-          const response = await handleApp(new Request(ORIGIN + path, { method: req.method, headers, ...(chunks.length ? { body: Buffer.concat(chunks) } : {}) }), feedEnv, config, fixtures ? { fetch: fixtureFetch } : {});
+          const response = await handleApp(new Request(origin + path, { method: req.method, headers, ...(chunks.length ? { body: Buffer.concat(chunks) } : {}) }), feedEnv, config, fixtures ? { fetch: fixtureFetch } : {});
           res.writeHead(response.status, Object.fromEntries(response.headers));
           res.end(Buffer.from(await response.arrayBuffer()));
         } catch (error) {
@@ -67,5 +65,6 @@ function localApi(root: string, mode: string): Plugin {
 
 export default defineConfig(({ mode }) => {
   const root = process.cwd();
-  return { plugins: [react(), feedPlugin(root), localApi(root, mode)], server: { port: 5173, strictPort: true } };
+  const port = Number(process.env.PORT ?? 5173);
+  return { plugins: [react(), feedPlugin(root), localApi(root, mode, `http://127.0.0.1:${port}`)], server: { port, strictPort: true } };
 });

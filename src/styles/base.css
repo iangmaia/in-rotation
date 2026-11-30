@@ -1,0 +1,94 @@
+/* Blue Note back covers: ink on board. Light is the default. Dark applies when the
+   system asks for it, unless the switch chose light, or whenever it chose dark.
+   Forks: override these tokens in my-theme.css rather than editing this file. */
+:root {
+  --paper: #f4f1ea; --ink: #151515; --soft: #5d5a54; --hair: rgb(21 21 21 / 20%);
+  --bodoni: 'Libre Bodoni Variable', 'Bodoni 72', Didot, serif;
+  --futura: 'Jost Variable', Futura, 'Century Gothic', sans-serif;
+  --typewriter: 'Special Elite', 'Courier New', monospace;
+  --column: 720px;
+  color-scheme: light; color: var(--ink); background: var(--paper);
+  font: 400 14px/1.45 var(--futura); font-synthesis: none; -webkit-font-smoothing: antialiased;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) { --paper: #121211; --ink: #ebe6da; --soft: #a29d92; --hair: rgb(235 230 218 / 20%); color-scheme: dark }
+}
+:root[data-theme=dark] { --paper: #121211; --ink: #ebe6da; --soft: #a29d92; --hair: rgb(235 230 218 / 20%); color-scheme: dark }
+
+/* Base */
+* { box-sizing: border-box }
+body { margin: 0; background: var(--paper) }
+h1, h2, h3, p, figure, ol, ul, fieldset { margin: 0 }
+ol, ul { padding: 0; list-style: none }
+img { display: block; max-width: 100% }
+a { color: inherit; text-underline-offset: 3px }
+button, input, select, textarea { font: inherit; color: inherit }
+button { cursor: pointer; background: none; border: 0; padding: 0; text-align: inherit }
+button:disabled { cursor: default; opacity: .4 }
+button, a, input, select, label, summary { -webkit-tap-highlight-color: transparent }
+button, a, summary { touch-action: manipulation }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px }
+[tabindex="-1"]:focus { outline: none }
+::selection { background: var(--ink); color: var(--paper) }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0 }
+.skip-link { position: absolute; left: -9999px; top: 8px; background: var(--ink); color: var(--paper); padding: 10px 14px; z-index: 10 }
+.skip-link:focus { left: 8px }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; animation: none !important; transition: none !important } }
+
+/* Controls */
+.primary { text-align: center; background: var(--ink); color: var(--paper); font: 600 12px/1 var(--futura); letter-spacing: .14em; text-transform: uppercase; padding: 14px 24px }
+.secondary { text-align: center; border: 1px solid var(--ink); font: 600 12px/1 var(--futura); letter-spacing: .12em; text-transform: uppercase; padding: 10px 18px }
+.action { display: inline-flex; align-items: center; min-height: 44px; padding: 10px 0; font: 600 12px/1.4 var(--futura); letter-spacing: .08em; text-transform: uppercase; text-decoration: underline; text-underline-offset: 4px }
+.nav { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; text-decoration: none; text-underline-offset: 6px }
+.nav:hover, .nav[aria-current=page] { text-decoration: underline }
+.label { font: 700 12.5px/1.3 var(--futura); letter-spacing: .12em; text-transform: uppercase }
+.note { font: 400 14px/1.5 var(--futura); color: var(--soft) }
+.muted { color: var(--soft) }
+
+/* Shell */
+.app-shell { max-width: calc(var(--column) + 128px); min-height: 100vh; margin: 0 auto; padding: 0 64px; display: flex; flex-direction: column }
+main { flex: 1 }
+.site-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; padding: 30px 0 26px }
+.logo { font: 400 31px/1 var(--typewriter); letter-spacing: -.01em; white-space: nowrap; text-decoration: none }
+.header-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 28px }
+.main-nav { display: flex; gap: 22px }
+.theme-choice { border: 0; padding: 0; margin: 0; min-width: 0 }
+.segmented { display: flex; border: 1px solid var(--ink) }
+.segmented label { position: relative; cursor: pointer }
+.segmented input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer }
+.segmented span { display: flex; align-items: center; min-height: 40px; padding: 8px 11px; font-size: 12px; font-weight: 500 }
+.segmented label + label span { border-left: 1px solid var(--ink) }
+.segmented input:checked + span { background: var(--ink); color: var(--paper) }
+.segmented input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px }
+.site-footer { padding: 72px 0 36px; text-align: center; font-size: 11.5px; letter-spacing: .02em; color: var(--soft) }
+.site-footer p + p { margin-top: 8px }
+.footer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px }
+.footer-links a { display: inline-block; padding: 8px 0 }
+.footer-links span { padding: 8px 0 }
+
+/* Shared states and pieces */
+.loading { padding: 20px 0; font-size: 13px; color: var(--soft) }
+.failure { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; border-left: 2px solid var(--ink); padding: 4px 0 4px 14px; margin: 18px 0; font-size: 14px }
+.empty { padding: 64px 0; text-align: center }
+.empty-title { font: 700 26px/1.2 var(--bodoni); margin-bottom: 8px }
+.empty p:not(.empty-title) { color: var(--soft) }
+.empty a { color: var(--ink) }
+.cover { position: relative; aspect-ratio: 1; overflow: hidden; border: 1px solid var(--hair) }
+.cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }
+.cover-fallback { position: absolute; inset: 0; display: grid; place-items: center; padding: 8px; text-align: center; font: italic 400 12px/1.25 var(--bodoni); color: var(--soft); overflow: hidden }
+.page-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; margin: 8px 0 18px }
+.page-heading h1 { font: 700 26px/1.2 var(--bodoni) }
+.filters { display: flex; flex-wrap: wrap; gap: 0 20px; border-bottom: 1px solid var(--ink); margin-bottom: 4px }
+.filter { min-height: 44px; font: 600 12px/1 var(--futura); letter-spacing: .1em; text-transform: uppercase; color: var(--soft); text-underline-offset: 6px }
+.filter[aria-pressed=true] { color: var(--ink); text-decoration: underline; text-decoration-thickness: 2px }
+.filter:hover { color: var(--ink) }
+
+@media (max-width: 1100px) { .app-shell { padding: 0 38px } }
+@media (max-width: 760px) {
+  .app-shell { padding: 0 23px }
+  .logo { font-size: 25px }
+  .site-header { padding: 22px 0 18px }
+  .header-tools { flex-basis: 100%; justify-content: space-between; gap: 8px 16px }
+  .main-nav { gap: 16px }
+}
+@media (max-width: 480px) { .app-shell { padding: 0 18px } .segmented span { padding: 8px 9px } }
