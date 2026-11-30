@@ -1,0 +1,14 @@
+node_modules/
+dist/
+deploy/
+.data/
+.env*
+!.env.example
+test-results/
+playwright-report/
+*.log
+.DS_Store
+.spacefast/state.json
+.superpowers/
+# Process notes stay local; forks should not inherit them.
+docs/superpowers/
