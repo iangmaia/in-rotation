@@ -1,0 +1,10 @@
+{
+  "_embedded": {
+    "events": [
+      { "id": "TM1", "name": "Nala Sinephro", "url": "https://www.ticketmaster.nl/event/tm1", "dates": { "start": { "localDate": "2026-12-05", "localTime": "20:00:00", "dateTime": "2026-12-05T19:00:00Z" } }, "_embedded": { "venues": [ { "name": "Paradiso", "city": { "name": "Amsterdam" }, "country": { "countryCode": "NL" } } ], "attractions": [ { "name": "Nala Sinephro" } ] } },
+      { "id": "TM2", "name": "Nala Sinephro – Late Show", "url": "https://www.ticketmaster.nl/event/tm2", "dates": { "start": { "localDate": "2027-01-15", "dateTBA": false, "timeTBA": true } }, "_embedded": { "venues": [ { "name": "TivoliVredenburg", "city": { "name": "Utrecht" }, "country": { "countryCode": "NL" } } ], "attractions": [ { "name": "Nala Sinéphro" } ] } },
+      { "id": "TM3", "name": "Nala Sinephro Tribute Night", "url": "https://www.ticketmaster.nl/event/tm3", "dates": { "start": { "localDate": "2026-12-20", "dateTime": "2026-12-20T20:00:00Z" } }, "_embedded": { "venues": [ { "name": "Bar" } ], "attractions": [ { "name": "Some Tribute Band" } ] } }
+    ]
+  },
+  "page": { "size": 50, "totalElements": 3, "totalPages": 1, "number": 0 }
+}
