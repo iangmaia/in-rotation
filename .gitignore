@@ -13,3 +13,6 @@ playwright-report/
 # Process notes stay local; forks should not inherit them.
 docs/superpowers/
 artifacts/
+/.spacefast-*
+.spacefast/.spacefast-*
+.spacefast/.space-link-*.tmp

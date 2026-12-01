@@ -8,8 +8,7 @@ export default defineFeed({
     wordmark: 'in rotation.',
     tagline: 'Music from the places I follow, the records I want and the shows I might go to.',
   },
-  // Provisional until the repository and Space are published.
-  upstream: { repository: 'iangmaia/in-rotation', referenceUrl: 'https://in-rotation.view.fast' },
+  upstream: { repository: 'iangmaia/in-rotation', referenceUrl: 'https://in-rotation.space.fast' },
   timezone: 'Europe/Amsterdam',
   bluesky: [],
   mastodon: [],
