@@ -1,4 +1,4 @@
-# sleeve notes.
+# in rotation.
 
 A music feed for one person. It shows what's happening in music for you, and nothing else:
 
@@ -97,7 +97,7 @@ npm run dev                  # http://127.0.0.1:5173, data in .data/
 curl http://127.0.0.1:5173/api/refresh
 ```
 
-Locally, owner routes are open. `SLEEVE_NOTES_VISITOR=1 npm run dev` shows the site as a visitor sees it. `SLEEVE_NOTES_FIXTURES=1 npm run dev` serves made-up data and makes no outside requests.
+Locally, owner routes are open. `IN_ROTATION_VISITOR=1 npm run dev` shows the site as a visitor sees it. `IN_ROTATION_FIXTURES=1 npm run dev` serves made-up data and makes no outside requests.
 
 ```bash
 npm test               # unit tests

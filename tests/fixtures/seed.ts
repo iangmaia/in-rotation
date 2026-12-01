@@ -1,4 +1,4 @@
-// Fixture data for local development (SLEEVE_NOTES_FIXTURES=1) and browser tests.
+// Fixture data for local development (IN_ROTATION_FIXTURES=1) and browser tests.
 import { recordRun, saveItems } from '../../server/items.ts';
 import type { Database } from '../../server/db.ts';
 import type { Fetcher } from '../../server/sources/http.ts';

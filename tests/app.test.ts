@@ -161,7 +161,7 @@ test('app: calendar.ics needs the token', async () => {
   assert.ok(!rotated.body.subscribeUrl.endsWith(token));
   assert.equal((await call(`/api/calendar.ics?token=${token}`)).status, 404);
   const download = await call('/api/owner/calendar.ics');
-  assert.match(download.headers.get('content-disposition')!, /attachment; filename="sleeve-notes\.ics"/);
+  assert.match(download.headers.get('content-disposition')!, /attachment; filename="in-rotation\.ics"/);
 });
 
 test('app: a public calendar needs no token and shows on the concerts page', async () => {

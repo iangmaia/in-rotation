@@ -31,11 +31,11 @@ export function MakeYourOwnPage() {
   useEffect(() => { document.title = `Make your own · ${config.site.title}`; }, []);
   const repository = config.upstream.repository;
   const repoUrl = repository ? `https://github.com/${repository}` : '';
-  const prompt = `Fork ${repoUrl || 'the sleeve notes repository'} on GitHub, connect the fork to a new Spacefast Space, and set up my own sleeve notes: copy my-feed.config.example.ts to my-feed.config.ts with my accounts, and add my API keys as Space variables.`;
+  const prompt = `Fork ${repoUrl || 'the in rotation repository'} on GitHub, connect the fork to a new Spacefast Space, and set it up as my own music feed: copy my-feed.config.example.ts to my-feed.config.ts with my accounts, and add my API keys as Space variables.`;
   return (
     <div className="setup">
       <h1 className="setup-title">Make your own music feed</h1>
-      <p className="setup-intro">sleeve notes is open source. Your copy runs as your own Space on Spacefast, with your accounts, your look and your calendar. You can take updates from the original without losing your changes.</p>
+      <p className="setup-intro">This music feed is open source. Your copy runs as your own Space on Spacefast, with your accounts, your look and your calendar. You can take updates from the original without losing your changes.</p>
       <ol className="steps">
         <li>
           <h2>Fork it.</h2>

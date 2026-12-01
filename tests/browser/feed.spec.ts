@@ -2,7 +2,7 @@ import { expect, noHorizontalScroll, test } from './fixtures.ts';
 
 test('the feed shows posts, releases, listening and now playing', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('link', { name: 'sleeve notes home' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'in rotation home' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Feed', exact: true })).toHaveAttribute('aria-current', 'page');
   await expect(page.getByText('Test pressings came back today.')).toBeVisible();
   await expect(page.getByText('Home Recordings')).toBeVisible();

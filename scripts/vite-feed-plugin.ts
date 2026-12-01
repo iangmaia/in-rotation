@@ -23,7 +23,7 @@ export function feedConfigModule(root: string): string {
 /** Resolves `virtual:feed-config` and `virtual:feed-theme` to the files this build uses. */
 export function feedPlugin(root: string): Plugin {
   return {
-    name: 'sleeve-notes-feed',
+    name: 'in-rotation-feed',
     resolveId(id: string) {
       if (id === CONFIG_ID) return RESOLVED_CONFIG_ID;
       if (id === THEME_ID) return feedFiles(root).theme;

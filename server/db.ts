@@ -24,7 +24,7 @@ export function isDuplicate(error: unknown): boolean {
   const e = error as { code?: unknown; errno?: unknown; errcode?: unknown; message?: unknown; cause?: unknown };
   if (e.code === 'ER_DUP_ENTRY' || e.errno === 1062 || e.errcode === 1555 || e.errcode === 2067) return true;
   if (e.code === 'SQLITE_CONSTRAINT_PRIMARYKEY' || e.code === 'SQLITE_CONSTRAINT_UNIQUE') return true;
-  if (typeof e.message === 'string' && (/\bDuplicate entry\b.*\bfor key\b/i.test(e.message) || /UNIQUE constraint failed: sn_/.test(e.message))) return true;
+  if (typeof e.message === 'string' && (/\bDuplicate entry\b.*\bfor key\b/i.test(e.message) || /UNIQUE constraint failed: ir_/.test(e.message))) return true;
   return e.cause !== undefined && e.cause !== error && isDuplicate(e.cause);
 }
 

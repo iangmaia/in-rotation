@@ -31,9 +31,9 @@ function day(iso: string): string {
 
 /** The saved calendar as an iCalendar file for downloads and subscriptions. */
 export function toIcs(events: SavedEvent[], calendarName: string, now: Date): string {
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//sleeve notes//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', `X-WR-CALNAME:${escapeText(calendarName)}`];
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//in rotation//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', `X-WR-CALNAME:${escapeText(calendarName)}`];
   for (const event of events) {
-    lines.push('BEGIN:VEVENT', `UID:${event.id}@sleeve-notes`, `DTSTAMP:${stamp(now.toISOString())}`);
+    lines.push('BEGIN:VEVENT', `UID:${event.id}@in-rotation`, `DTSTAMP:${stamp(now.toISOString())}`);
     if (event.allDay) {
       const next = new Date(Date.parse(event.startsAt.slice(0, 10) + 'T00:00:00.000Z') + 86_400_000).toISOString();
       lines.push(`DTSTART;VALUE=DATE:${day(event.startsAt)}`, `DTEND;VALUE=DATE:${day(next)}`);

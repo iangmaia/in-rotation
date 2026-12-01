@@ -1,6 +1,6 @@
 /** Auto follows the system setting. index.html applies a saved choice before first paint; keep the two in step. */
 export type Theme = 'auto' | 'light' | 'dark';
-export const themeKey = 'sleeve-notes:theme';
+export const themeKey = 'in-rotation:theme';
 const paper = { light: '#f4f1ea', dark: '#121211' };
 type ThemeStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 

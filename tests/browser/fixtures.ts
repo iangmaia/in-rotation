@@ -6,7 +6,7 @@ export const test = base.extend<{ dataset: string; visitor: boolean }>({
   visitor: [false, { option: true }],
   page: async ({ page, dataset, visitor }, use, testInfo) => {
     const name = dataset === 'empty' ? 'empty' : `${testInfo.project.name}:${testInfo.titlePath.join(' › ')}`;
-    await page.setExtraHTTPHeaders({ 'x-sleeve-notes-fixture': name, ...(visitor ? { 'x-sleeve-notes-visitor': '1' } : {}) });
+    await page.setExtraHTTPHeaders({ 'x-in-rotation-fixture': name, ...(visitor ? { 'x-in-rotation-visitor': '1' } : {}) });
     await use(page);
   },
 });

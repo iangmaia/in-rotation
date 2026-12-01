@@ -7,9 +7,9 @@ import { defineFeed } from './config/schema.ts';
 export default defineFeed({
   site: {
     // The browser tab title.
-    title: 'sleeve notes',
+    title: 'in rotation',
     // The logo text in the header.
-    wordmark: 'sleeve notes.',
+    wordmark: 'in rotation.',
     // One line under the header on the feed page.
     tagline: 'Music from the places I follow, the records I want and the shows I might go to.',
     // The description search engines and link previews show.

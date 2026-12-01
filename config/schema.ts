@@ -1,6 +1,6 @@
 /**
  * The shape of a feed's configuration. Upstream owns this file; forks configure
- * their feed in `my-feed.config.ts` instead (see config/example.config.ts).
+ * their feed in `my-feed.config.ts` instead (see my-feed.config.example.ts).
  * Nothing here is secret: API keys live in environment variables.
  */
 export interface FeedConfig {
@@ -40,8 +40,8 @@ export type FeedConfigInput = DeepPartial<FeedConfig>;
 
 export const DEFAULT_CONFIG: FeedConfig = {
   site: {
-    title: 'sleeve notes',
-    wordmark: 'sleeve notes.',
+    title: 'in rotation',
+    wordmark: 'in rotation.',
     tagline: 'Music from the places I follow, the records I want and the shows I might go to.',
     description: 'A music feed: posts, new releases, listening, a wishlist and concerts.',
   },

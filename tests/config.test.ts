@@ -26,8 +26,8 @@ test('resolveConfig fills defaults', () => {
   assert.equal(config.concerts.publicCalendar, false);
   assert.equal(config.makeYourOwn, true);
   assert.equal(config.timezone, 'UTC');
-  assert.equal(config.site.title, 'sleeve notes');
-  assert.equal(config.site.wordmark, 'sleeve notes.');
+  assert.equal(config.site.title, 'in rotation');
+  assert.equal(config.site.wordmark, 'in rotation.');
 });
 
 test('arrays replace rather than merge', () => {
@@ -40,7 +40,7 @@ test('nested values merge onto defaults', () => {
   assert.equal(config.lastfm.user, 'iangmaia');
   assert.equal(config.lastfm.minTracks, 3);
   assert.equal(config.site.title, 'my notes');
-  assert.equal(config.site.wordmark, 'sleeve notes.');
+  assert.equal(config.site.wordmark, 'in rotation.');
 });
 
 test('invalid values are reported together', () => {
@@ -67,7 +67,7 @@ test('calendar URLs may be https, http or webcal', () => {
 });
 
 test('feedFiles prefers the fork\'s files', () => {
-  const root = mkdtempSync(join(tmpdir(), 'sleeve-notes-'));
+  const root = mkdtempSync(join(tmpdir(), 'in-rotation-'));
   mkdirSync(join(root, 'config'));
   writeFileSync(join(root, 'config/reference.config.ts'), 'export default {};\n');
   writeFileSync(join(root, 'config/empty-theme.css'), '');
@@ -85,7 +85,7 @@ test('feedFiles prefers the fork\'s files', () => {
 });
 
 test('a fork may add only a theme', () => {
-  const root = mkdtempSync(join(tmpdir(), 'sleeve-notes-'));
+  const root = mkdtempSync(join(tmpdir(), 'in-rotation-'));
   mkdirSync(join(root, 'config'));
   writeFileSync(join(root, 'config/reference.config.ts'), 'export default {};\n');
   writeFileSync(join(root, 'config/empty-theme.css'), '');
@@ -97,7 +97,7 @@ test('a fork may add only a theme', () => {
 
 test('feedPlugin serves the chosen config and theme as virtual modules', async () => {
   const { feedPlugin } = await import('../scripts/vite-feed-plugin.ts');
-  const root = mkdtempSync(join(tmpdir(), 'sleeve-notes-'));
+  const root = mkdtempSync(join(tmpdir(), 'in-rotation-'));
   mkdirSync(join(root, 'config'));
   writeFileSync(join(root, 'config/reference.config.ts'), 'export default {};\n');
   writeFileSync(join(root, 'config/empty-theme.css'), '');

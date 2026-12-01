@@ -5,12 +5,12 @@ import type { FeedItem, ItemKind, SavedEvent, SourceId, SourceStatus } from '../
 // CREATE INDEX, literal LIMITs. Times are ISO-8601 UTC strings, so string order
 // is time order.
 const SCHEMA = [
-  'CREATE TABLE IF NOT EXISTS sn_items (id VARCHAR(191) PRIMARY KEY, source VARCHAR(32) NOT NULL, kind VARCHAR(16) NOT NULL, at VARCHAR(32) NOT NULL, payload MEDIUMTEXT NOT NULL, seen_at VARCHAR(32) NOT NULL)',
-  'CREATE TABLE IF NOT EXISTS sn_runs (source VARCHAR(32) PRIMARY KEY, payload MEDIUMTEXT NOT NULL)',
-  'CREATE TABLE IF NOT EXISTS sn_cache (cache_key VARCHAR(191) PRIMARY KEY, payload MEDIUMTEXT NOT NULL, expires_at BIGINT NOT NULL)',
-  'CREATE TABLE IF NOT EXISTS sn_events (id VARCHAR(191) PRIMARY KEY, starts_at VARCHAR(32) NOT NULL, payload MEDIUMTEXT NOT NULL)',
-  'CREATE TABLE IF NOT EXISTS sn_dismissed (id VARCHAR(191) PRIMARY KEY, dismissed_at VARCHAR(32) NOT NULL)',
-  'CREATE TABLE IF NOT EXISTS sn_settings (setting_key VARCHAR(191) PRIMARY KEY, payload MEDIUMTEXT NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS ir_items (id VARCHAR(191) PRIMARY KEY, source VARCHAR(32) NOT NULL, kind VARCHAR(16) NOT NULL, at VARCHAR(32) NOT NULL, payload MEDIUMTEXT NOT NULL, seen_at VARCHAR(32) NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS ir_runs (source VARCHAR(32) PRIMARY KEY, payload MEDIUMTEXT NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS ir_cache (cache_key VARCHAR(191) PRIMARY KEY, payload MEDIUMTEXT NOT NULL, expires_at BIGINT NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS ir_events (id VARCHAR(191) PRIMARY KEY, starts_at VARCHAR(32) NOT NULL, payload MEDIUMTEXT NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS ir_dismissed (id VARCHAR(191) PRIMARY KEY, dismissed_at VARCHAR(32) NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS ir_settings (setting_key VARCHAR(191) PRIMARY KEY, payload MEDIUMTEXT NOT NULL)',
 ];
 
 const ready = new WeakMap<Database, Promise<void>>();
@@ -72,7 +72,7 @@ export async function saveItems(db: Database, items: FeedItem[], now: Date): Pro
   const unique = [...new Map(items.map(item => [storageId(item.id), { ...item, id: storageId(item.id) }])).values()];
   const stored = new Map<string, string>();
   for (const group of chunks(unique.map(item => item.id))) {
-    const rows = await all<{ id: string; payload: string }>(db.prepare(`SELECT id, payload FROM sn_items WHERE id IN (${placeholders(group.length)})`).bind(...group));
+    const rows = await all<{ id: string; payload: string }>(db.prepare(`SELECT id, payload FROM ir_items WHERE id IN (${placeholders(group.length)})`).bind(...group));
     for (const row of rows) stored.set(row.id, row.payload);
   }
   const fresh = unique.filter(item => !stored.has(item.id));
@@ -84,13 +84,13 @@ export async function saveItems(db: Database, items: FeedItem[], now: Date): Pro
     const batch = fresh.slice(index, index + INSERT_BATCH);
     const rows = batch.flatMap(item => [item.id, item.source, item.kind, item.at, JSON.stringify(item), now.toISOString()]);
     try {
-      await db.prepare(`INSERT INTO sn_items (id, source, kind, at, payload, seen_at) VALUES ${batch.map(() => '(?, ?, ?, ?, ?, ?)').join(', ')}`).bind(...rows).run();
+      await db.prepare(`INSERT INTO ir_items (id, source, kind, at, payload, seen_at) VALUES ${batch.map(() => '(?, ?, ?, ?, ?, ?)').join(', ')}`).bind(...rows).run();
       inserted += batch.length;
     } catch (error) {
       if (!isDuplicate(error)) throw error;
       for (const item of batch) {
         try {
-          await db.prepare('INSERT INTO sn_items (id, source, kind, at, payload, seen_at) VALUES (?, ?, ?, ?, ?, ?)').bind(item.id, item.source, item.kind, item.at, JSON.stringify(item), now.toISOString()).run();
+          await db.prepare('INSERT INTO ir_items (id, source, kind, at, payload, seen_at) VALUES (?, ?, ?, ?, ?, ?)').bind(item.id, item.source, item.kind, item.at, JSON.stringify(item), now.toISOString()).run();
           inserted++;
         } catch (rowError) {
           if (!isDuplicate(rowError)) throw rowError;
@@ -100,7 +100,7 @@ export async function saveItems(db: Database, items: FeedItem[], now: Date): Pro
     }
   }
   for (const item of changed) {
-    await db.prepare('UPDATE sn_items SET source = ?, kind = ?, at = ?, payload = ? WHERE id = ?').bind(item.source, item.kind, item.at, JSON.stringify(item), item.id).run();
+    await db.prepare('UPDATE ir_items SET source = ?, kind = ?, at = ?, payload = ? WHERE id = ?').bind(item.source, item.kind, item.at, JSON.stringify(item), item.id).run();
   }
   return inserted;
 }
@@ -110,9 +110,9 @@ export async function replaceItems(db: Database, source: SourceId, kinds: ItemKi
   const inserted = await saveItems(db, items, now);
   if (!kinds.length) return inserted;
   const keep = new Set(items.map(item => storageId(item.id)));
-  const rows = await all<{ id: string }>(db.prepare(`SELECT id FROM sn_items WHERE source = ? AND kind IN (${placeholders(kinds.length)})`).bind(source, ...kinds));
+  const rows = await all<{ id: string }>(db.prepare(`SELECT id FROM ir_items WHERE source = ? AND kind IN (${placeholders(kinds.length)})`).bind(source, ...kinds));
   for (const group of chunks(rows.map(row => row.id).filter(id => !keep.has(id)))) {
-    await db.prepare(`DELETE FROM sn_items WHERE id IN (${placeholders(group.length)})`).bind(...group).run();
+    await db.prepare(`DELETE FROM ir_items WHERE id IN (${placeholders(group.length)})`).bind(...group).run();
   }
   return inserted;
 }
@@ -123,7 +123,7 @@ export async function existingIds(db: Database, ids: string[]): Promise<Set<stri
   const byKey = new Map(ids.map(id => [storageId(id), id]));
   const found = new Set<string>();
   for (const group of chunks([...byKey.keys()])) {
-    const rows = await all<{ id: string }>(db.prepare(`SELECT id FROM sn_items WHERE id IN (${placeholders(group.length)})`).bind(...group));
+    const rows = await all<{ id: string }>(db.prepare(`SELECT id FROM ir_items WHERE id IN (${placeholders(group.length)})`).bind(...group));
     for (const row of rows) found.add(byKey.get(row.id) ?? row.id);
   }
   return found;
@@ -131,7 +131,7 @@ export async function existingIds(db: Database, ids: string[]): Promise<Set<stri
 
 export async function getItem(db: Database, id: string): Promise<FeedItem | null> {
   await ensureSchema(db);
-  const row = await db.prepare('SELECT payload FROM sn_items WHERE id = ?').bind(storageId(id)).first<{ payload: string }>();
+  const row = await db.prepare('SELECT payload FROM ir_items WHERE id = ?').bind(storageId(id)).first<{ payload: string }>();
   return row ? JSON.parse(row.payload) as FeedItem : null;
 }
 
@@ -148,65 +148,65 @@ export async function listItems(db: Database, q: { kinds: ItemKind[]; before?: s
   }
   if (q.after) { where.push('at > ?'); values.push(q.after); }
   const direction = q.order === 'asc' ? 'ASC' : 'DESC';
-  const rows = await all<{ payload: string }>(db.prepare(`SELECT payload FROM sn_items WHERE ${where.join(' AND ')} ORDER BY at ${direction}, id ${direction} LIMIT ${limit}`).bind(...values));
+  const rows = await all<{ payload: string }>(db.prepare(`SELECT payload FROM ir_items WHERE ${where.join(' AND ')} ORDER BY at ${direction}, id ${direction} LIMIT ${limit}`).bind(...values));
   return rows.map(row => JSON.parse(row.payload) as FeedItem);
 }
 
 /** Drops old posts and listening, and concerts that are over. Saved events and dismissals stay. */
 export async function prune(db: Database, now: Date): Promise<void> {
   await ensureSchema(db);
-  await db.prepare("DELETE FROM sn_items WHERE kind IN ('post', 'listen') AND at < ?").bind(new Date(now.getTime() - 120 * DAY).toISOString()).run();
-  await db.prepare("DELETE FROM sn_items WHERE kind = 'concert' AND at < ?").bind(new Date(now.getTime() - 2 * DAY).toISOString()).run();
+  await db.prepare("DELETE FROM ir_items WHERE kind IN ('post', 'listen') AND at < ?").bind(new Date(now.getTime() - 120 * DAY).toISOString()).run();
+  await db.prepare("DELETE FROM ir_items WHERE kind = 'concert' AND at < ?").bind(new Date(now.getTime() - 2 * DAY).toISOString()).run();
 }
 
 export async function recordRun(db: Database, status: SourceStatus): Promise<void> {
   await ensureSchema(db);
-  await upsert(db, 'sn_runs', 'source', status.source, { payload: JSON.stringify(status) });
+  await upsert(db, 'ir_runs', 'source', status.source, { payload: JSON.stringify(status) });
 }
 
 export async function listRuns(db: Database): Promise<SourceStatus[]> {
   await ensureSchema(db);
-  const rows = await all<{ payload: string }>(db.prepare('SELECT payload FROM sn_runs ORDER BY source'));
+  const rows = await all<{ payload: string }>(db.prepare('SELECT payload FROM ir_runs ORDER BY source'));
   return rows.map(row => JSON.parse(row.payload) as SourceStatus);
 }
 
 export async function cacheGet<T>(db: Database, key: string, now: Date): Promise<T | null> {
   await ensureSchema(db);
-  const row = await db.prepare('SELECT payload, expires_at FROM sn_cache WHERE cache_key = ?').bind(key).first<{ payload: string; expires_at: number | string }>();
+  const row = await db.prepare('SELECT payload, expires_at FROM ir_cache WHERE cache_key = ?').bind(key).first<{ payload: string; expires_at: number | string }>();
   return row && Number(row.expires_at) > now.getTime() ? JSON.parse(row.payload) as T : null;
 }
 
 export async function cacheSet(db: Database, key: string, value: unknown, ttlMs: number, now: Date): Promise<void> {
   await ensureSchema(db);
-  await upsert(db, 'sn_cache', 'cache_key', key, { payload: JSON.stringify(value), expires_at: now.getTime() + ttlMs });
+  await upsert(db, 'ir_cache', 'cache_key', key, { payload: JSON.stringify(value), expires_at: now.getTime() + ttlMs });
 }
 
 export async function saveEvent(db: Database, event: SavedEvent): Promise<void> {
   await ensureSchema(db);
-  await upsert(db, 'sn_events', 'id', event.id, { starts_at: event.startsAt, payload: JSON.stringify(event) });
+  await upsert(db, 'ir_events', 'id', event.id, { starts_at: event.startsAt, payload: JSON.stringify(event) });
 }
 
 export async function deleteEvent(db: Database, id: string): Promise<boolean> {
   await ensureSchema(db);
-  return changes(await db.prepare('DELETE FROM sn_events WHERE id = ?').bind(id).run()) > 0;
+  return changes(await db.prepare('DELETE FROM ir_events WHERE id = ?').bind(id).run()) > 0;
 }
 
 export async function listEvents(db: Database, from?: string): Promise<SavedEvent[]> {
   await ensureSchema(db);
   const statement = from
-    ? db.prepare('SELECT payload FROM sn_events WHERE starts_at >= ? ORDER BY starts_at ASC, id ASC').bind(from)
-    : db.prepare('SELECT payload FROM sn_events ORDER BY starts_at ASC, id ASC');
+    ? db.prepare('SELECT payload FROM ir_events WHERE starts_at >= ? ORDER BY starts_at ASC, id ASC').bind(from)
+    : db.prepare('SELECT payload FROM ir_events ORDER BY starts_at ASC, id ASC');
   return (await all<{ payload: string }>(statement)).map(row => JSON.parse(row.payload) as SavedEvent);
 }
 
 export async function dismiss(db: Database, id: string, now: Date): Promise<void> {
   await ensureSchema(db);
-  await upsert(db, 'sn_dismissed', 'id', id, { dismissed_at: now.toISOString() });
+  await upsert(db, 'ir_dismissed', 'id', id, { dismissed_at: now.toISOString() });
 }
 
 export async function dismissedIds(db: Database): Promise<Set<string>> {
   await ensureSchema(db);
-  return new Set((await all<{ id: string }>(db.prepare('SELECT id FROM sn_dismissed'))).map(row => row.id));
+  return new Set((await all<{ id: string }>(db.prepare('SELECT id FROM ir_dismissed'))).map(row => row.id));
 }
 
 function randomToken(): string {
@@ -218,11 +218,11 @@ function randomToken(): string {
 export async function calendarToken(db: Database, rotate = false): Promise<string> {
   await ensureSchema(db);
   if (!rotate) {
-    const row = await db.prepare("SELECT payload FROM sn_settings WHERE setting_key = 'calendar_token'").first<{ payload: string }>();
+    const row = await db.prepare("SELECT payload FROM ir_settings WHERE setting_key = 'calendar_token'").first<{ payload: string }>();
     if (row) return JSON.parse(row.payload) as string;
   }
   const token = randomToken();
-  await upsert(db, 'sn_settings', 'setting_key', 'calendar_token', { payload: JSON.stringify(token) });
+  await upsert(db, 'ir_settings', 'setting_key', 'calendar_token', { payload: JSON.stringify(token) });
   return token;
 }
 
@@ -232,16 +232,16 @@ export async function acquireLock(db: Database, name: string, ttlMs: number, now
   const key = `lock:${name}`;
   const expires = now.getTime() + ttlMs;
   try {
-    await db.prepare('INSERT INTO sn_cache (cache_key, payload, expires_at) VALUES (?, ?, ?)').bind(key, 'true', expires).run();
+    await db.prepare('INSERT INTO ir_cache (cache_key, payload, expires_at) VALUES (?, ?, ?)').bind(key, 'true', expires).run();
     return true;
   } catch (error) {
     if (!isDuplicate(error)) throw error;
   }
   // The row exists: take it over only if it has expired. Exactly one caller's UPDATE can match.
-  return changes(await db.prepare('UPDATE sn_cache SET expires_at = ? WHERE cache_key = ? AND expires_at <= ?').bind(expires, key, now.getTime()).run()) > 0;
+  return changes(await db.prepare('UPDATE ir_cache SET expires_at = ? WHERE cache_key = ? AND expires_at <= ?').bind(expires, key, now.getTime()).run()) > 0;
 }
 
 export async function releaseLock(db: Database, name: string): Promise<void> {
   await ensureSchema(db);
-  await db.prepare('DELETE FROM sn_cache WHERE cache_key = ?').bind(`lock:${name}`).run();
+  await db.prepare('DELETE FROM ir_cache WHERE cache_key = ?').bind(`lock:${name}`).run();
 }

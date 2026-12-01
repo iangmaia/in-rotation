@@ -9,5 +9,5 @@ export default defineConfig({
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1365, height: 1000 } } },
     { name: 'mobile', use: { ...devices['iPhone 13'], defaultBrowserType: 'chromium' } },
   ],
-  webServer: { command: 'SLEEVE_NOTES_FIXTURES=1 PORT=5174 npm run dev', url: 'http://127.0.0.1:5174', reuseExistingServer: false },
+  webServer: { command: 'IN_ROTATION_FIXTURES=1 PORT=5174 npm run dev', url: 'http://127.0.0.1:5174', reuseExistingServer: false },
 });

@@ -4,7 +4,7 @@ test('the setup page walks through six steps and links to the fork', async ({ pa
   await page.goto('/make-your-own');
   await expect(page.getByRole('heading', { name: 'Make your own music feed', level: 1 })).toBeVisible();
   await expect(page.locator('.steps > li')).toHaveCount(6);
-  await expect(page.getByRole('link', { name: /Fork on GitHub/ })).toHaveAttribute('href', 'https://github.com/iangmaia/sleeve-notes/fork');
+  await expect(page.getByRole('link', { name: /Fork on GitHub/ })).toHaveAttribute('href', 'https://github.com/iangmaia/in-rotation/fork');
   await expect(page.getByText('my-feed.config.ts').first()).toBeVisible();
   await expect(page.getByRole('cell', { name: 'LASTFM_API_KEY' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Copy prompt' })).toBeVisible();

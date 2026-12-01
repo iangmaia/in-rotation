@@ -8,11 +8,11 @@
     <meta name="theme-color" content="#121211" media="(prefers-color-scheme: dark)" />
     <meta name="description" content="A music feed: posts, new releases, listening, a wishlist and concerts." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>sleeve notes</title>
+    <title>in rotation</title>
     <script>
       // Applies a saved theme before the page paints. Keep in step with src/theme.ts.
       try {
-        var theme = localStorage.getItem('sleeve-notes:theme');
+        var theme = localStorage.getItem('in-rotation:theme');
         if (theme === 'light' || theme === 'dark') {
           document.documentElement.dataset.theme = theme;
           document.querySelectorAll('meta[name="theme-color"]').forEach(function (meta) { meta.content = theme === 'dark' ? '#121211' : '#f4f1ea'; });

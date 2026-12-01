@@ -1,15 +1,15 @@
-// The reference feed: the original sleeve notes Space. Forks: don't edit this
-// file. Copy config/example.config.ts to my-feed.config.ts and edit that.
+// The reference feed: the original Space. Forks: don't edit this
+// file. Copy my-feed.config.example.ts to my-feed.config.ts and edit that.
 import { defineFeed } from './schema.ts';
 
 export default defineFeed({
   site: {
-    title: 'sleeve notes',
-    wordmark: 'sleeve notes.',
+    title: 'in rotation',
+    wordmark: 'in rotation.',
     tagline: 'Music from the places I follow, the records I want and the shows I might go to.',
   },
   // Provisional until the repository and Space are published.
-  upstream: { repository: 'iangmaia/sleeve-notes', referenceUrl: 'https://sleeve-notes.view.fast' },
+  upstream: { repository: 'iangmaia/in-rotation', referenceUrl: 'https://in-rotation.view.fast' },
   timezone: 'Europe/Amsterdam',
   bluesky: [],
   mastodon: [],

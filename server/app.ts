@@ -108,7 +108,7 @@ async function upcomingSuggestions(env: FeedEnv, config: FeedConfig, now: Date):
 
 function calendarFile(events: SavedEvent[], config: FeedConfig, now: Date, download: boolean): Response {
   const headers: Record<string, string> = { 'content-type': 'text/calendar; charset=utf-8', 'cache-control': 'no-store' };
-  if (download) headers['content-disposition'] = 'attachment; filename="sleeve-notes.ics"';
+  if (download) headers['content-disposition'] = 'attachment; filename="in-rotation.ics"';
   return new Response(toIcs(events, config.site.title, now), { headers });
 }
 
@@ -227,7 +227,7 @@ export async function handleApp(request: Request, env: FeedEnv, config: FeedConf
     return await handler();
   } catch (error) {
     if (error instanceof HttpError) return json(error.body, error.status);
-    console.error('sleeve notes API error', error);
+    console.error('in rotation API error', error);
     return json({ error: 'internal_error' }, 500);
   }
 }

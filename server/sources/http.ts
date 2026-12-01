@@ -2,7 +2,7 @@ import packageJson from '../../package.json' with { type: 'json' };
 
 export type Fetcher = (url: string, init?: RequestInit) => Promise<Response>;
 
-export const USER_AGENT = `sleeve-notes/${packageJson.version}`;
+export const USER_AGENT = `in-rotation/${packageJson.version}`;
 const TIMEOUT_MS = 15_000;
 
 /** A source request that failed. `status` is set when the server answered. */

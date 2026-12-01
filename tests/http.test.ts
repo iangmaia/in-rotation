@@ -4,11 +4,11 @@ import { getJson, getText, mapLimit, SourceError } from '../server/sources/http.
 import { htmlToText, isMuted } from '../server/sources/text.ts';
 import { fakeFetch } from './support.ts';
 
-test('getJson sends the sleeve notes user agent', async () => {
+test('getJson sends the in rotation user agent', async () => {
   const { fetch, calls } = fakeFetch({ 'example.com': { ok: true } });
   assert.deepEqual(await getJson(fetch, 'https://example.com/a'), { ok: true });
   const headers = new Headers(calls[0].init?.headers);
-  assert.match(headers.get('user-agent') ?? '', /^sleeve-notes\//);
+  assert.match(headers.get('user-agent') ?? '', /^in-rotation\//);
   assert.ok(calls[0].init?.signal, 'requests carry a timeout signal');
 });
 

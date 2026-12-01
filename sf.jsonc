@@ -1,0 +1,16 @@
+// Spacefast reads this file when it builds the app from the repository, and the build copies it
+// into deploy/. Forks don't need to edit it: your settings live in my-feed.config.ts.
+{
+  "name": "in-rotation",
+  // Builds the site, the API worker and this file into deploy/.
+  "build": {
+    "installCommand": "npm ci --include=dev",
+    "buildCommand": "npm run build",
+    "outputDirectory": "deploy"
+  },
+  "runtime": { "kind": "functions" },
+  // Spacefast's shorthand counts runs per period: "2h" is twice an hour, not every two hours.
+  "crons": [{ "path": "/api/refresh", "schedule": "2h" }],
+  // Visitors can open everything except /owner, which stays with the Space's team.
+  "access": { "public": ["/**", "!/owner", "!/owner/**", "!/api/owner/**"] }
+}
