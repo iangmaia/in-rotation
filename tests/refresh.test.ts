@@ -122,3 +122,16 @@ test('final review: afterSave runs only once items are stored', async () => {
   await refresh({ db, config, env: { DB: db }, fetch, now, budgetMs: 1000, sources: [source] });
   assert.deepEqual(order, ['after:1']);
 });
+
+test('a failed source retries at the next cron run instead of waiting its whole interval', async () => {
+  const db = new LocalDatabase();
+  const ago = (minutes: number) => new Date(now.getTime() - minutes * 60_000).toISOString();
+  const failedHalfHourAgo = fakeSource('bandcamp-fan', async () => ({ items: [], errors: [] }), 360);
+  const okHalfHourAgo = fakeSource('discogs', async () => ({ items: [], errors: [] }), 360);
+  const failedJustNow = fakeSource('ticketmaster', async () => ({ items: [], errors: [] }), 720);
+  await recordRun(db, { source: 'bandcamp-fan', lastRunAt: ago(30), lastOkAt: ago(2000), error: 'saving failed: x', saved: 0 });
+  await recordRun(db, { source: 'discogs', lastRunAt: ago(30), lastOkAt: ago(30), error: null, saved: 3 });
+  await recordRun(db, { source: 'ticketmaster', lastRunAt: ago(10), lastOkAt: null, error: '429', saved: 0 });
+  const result = await refresh({ db, config, env: { DB: db }, fetch, now, budgetMs: 1000, sources: [failedHalfHourAgo, okHalfHourAgo, failedJustNow] });
+  assert.deepEqual(result, { ran: ['bandcamp-fan'], skipped: ['discogs', 'ticketmaster'], failed: [] });
+});

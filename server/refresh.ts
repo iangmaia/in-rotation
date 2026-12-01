@@ -6,6 +6,9 @@ import type { Fetcher } from './sources/http.ts';
 import { SOURCES } from './sources/index.ts';
 import type { FeedEnv, Source, SourceContext, SourceResult } from './sources/types.ts';
 
+/** Crons call /api/refresh twice an hour; a little under 30 minutes so the next one always retries. */
+const RETRY_MINUTES = 25;
+
 type Outcome = { ok: true; result: SourceResult } | { ok: false; error: string };
 
 function withTimeout(promise: Promise<SourceResult>, ms: number): Promise<Outcome> {
@@ -41,8 +44,11 @@ async function runDue(input: { db: Database; config: FeedConfig; env: FeedEnv; f
   const previous = new Map((await listRuns(db)).map(run => [run.source, run]));
   const due = sources.filter(source => {
     if (!source.enabled(ctx)) return false;
-    const last = previous.get(source.id)?.lastRunAt;
-    return !last || now.getTime() - Date.parse(last) >= source.intervalMinutes * 60_000;
+    const last = previous.get(source.id);
+    if (!last?.lastRunAt) return true;
+    // A run that didn't finish cleanly is retried at the next cron run, not after the whole interval.
+    const waitMinutes = last.lastOkAt === last.lastRunAt ? source.intervalMinutes : Math.min(source.intervalMinutes, RETRY_MINUTES);
+    return now.getTime() - Date.parse(last.lastRunAt) >= waitMinutes * 60_000;
   });
   const failed: SourceId[] = [];
   await Promise.all(due.map(async source => {

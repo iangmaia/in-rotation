@@ -77,7 +77,7 @@ All optional. Each one turns a source on.
 - **Concerts:** Bandsintown's API is only for artists, and Songkick isn't issuing keys, so suggestions come from calendar links and Ticketmaster (and from posts, with an Anthropic key). Suggestions for the same artist on the same day are merged; your own calendars win.
 - X (Twitter) isn't supported: reading it is paid per post.
 
-Sources refresh on a schedule: a Spacefast cron calls `/api/refresh` twice an hour, and each source runs when its own interval has passed (30 minutes for posts and listening, up to 12 hours for Ticketmaster).
+Sources refresh on a schedule: a Spacefast cron calls `/api/refresh` twice an hour, and each source runs when its own interval has passed (30 minutes for posts and listening, up to 12 hours for Ticketmaster). A source that fails tries again at the next run.
 
 ## How it's built
 
