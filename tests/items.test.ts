@@ -175,3 +175,13 @@ test('final review: a lock is held until released or expired', async () => {
   await releaseLock(db, 'refresh');
   assert.equal(await acquireLock(db, 'refresh', 60_000, now), true);
 });
+
+test('Spacefast: no statement binds more than 256 values', async () => {
+  const { paramLimitedDatabase } = await import('./count-db.ts');
+  const db = paramLimitedDatabase(new LocalDatabase(), 256);
+  const items = Array.from({ length: 300 }, (_, index) => post(`p${index}`, '2026-11-01T00:00:00.000Z'));
+  assert.equal(await saveItems(db, items, now), 300);
+  assert.equal((await existingIds(db, items.map(item => item.id))).size, 300);
+  await replaceItems(db, 'bluesky', ['post'], items.slice(0, 10), now);
+  assert.equal((await listItems(db, { kinds: ['post'], order: 'desc', limit: 50 })).length, 10);
+});

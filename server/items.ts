@@ -26,8 +26,10 @@ function fnv1a64(value: string): string {
 export function storageId(id: string): string {
   return id.length <= MAX_ID ? id : `${id.slice(0, MAX_ID - 20)}#${fnv1a64(id)}`;
 }
+// Spacefast's database broker rejects a statement that binds more than 256 values.
+const MAX_BOUND = 256;
 const CHUNK = 100;
-const INSERT_BATCH = 50;
+const INSERT_BATCH = Math.floor(MAX_BOUND / 6); // six values per item row
 const DAY = 24 * 60 * 60 * 1000;
 
 /** Creates the tables once per database binding. A failed attempt is retried on the next call. */

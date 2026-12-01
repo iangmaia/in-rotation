@@ -1,0 +1,156 @@
+{
+  "version": 1,
+  "createdAt": "2026-12-01T18:57:58.626Z",
+  "archivePath": "/Users/ian/dev/a8c/in-rotation/.spacefast/build-output.tgz",
+  "buildLog": "Spacefast CLI build\nWorking directory: .\nInstall directory: .\nAnalyzer info: toolchain_hint_detected: Toolchain version hints were detected and should be available in cloud builds.\nInstall: skipped\n\n$ npm run build\n\n> in-rotation@0.1.0 build\n> npm run typecheck && vite build && node --import tsx scripts/build.ts\n\n\n> in-rotation@0.1.0 typecheck\n> tsc --noEmit\n\nvite v8.4.0 building client environment for production...\ntransforming...\n✓ 50 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/index.html                                                   1.31 kB │ gzip:  0.66 kB\ndist/assets/libre-bodoni-vietnamese-wght-normal-DnoVsGyR.woff2    7.96 kB\ndist/assets/libre-bodoni-vietnamese-wght-italic-S9Y_eU7n.woff2    8.51 kB\ndist/assets/jost-cyrillic-wght-normal-CjwCQKo9.woff2             10.14 kB\ndist/assets/jost-cyrillic-wght-italic-BC0WGFb7.woff2             11.92 kB\ndist/assets/jost-latin-ext-wght-normal-BDUtSsKd.woff2            17.10 kB\ndist/assets/libre-bodoni-latin-ext-wght-normal-B6m2IMXl.woff2    18.79 kB\ndist/assets/jost-latin-ext-wght-italic-DU2jD5Pk.woff2            19.43 kB\ndist/assets/libre-bodoni-latin-ext-wght-italic-DEayRHqI.woff2    20.63 kB\ndist/assets/special-elite-latin-ext-400-normal-ChcxYnmu.woff2    25.19 kB\ndist/assets/libre-bodoni-latin-wght-normal-BrWvSsH_.woff2        26.44 kB\ndist/assets/jost-latin-wght-normal-ObQm3Zd1.woff2                26.57 kB\ndist/assets/libre-bodoni-latin-wght-italic-B49rCsla.woff2        28.06 kB\ndist/assets/special-elite-latin-ext-400-normal-CaJZjSVf.woff     29.99 kB\ndist/assets/jost-latin-wght-italic-b6W-FdEu.woff2                30.70 kB\ndist/assets/special-elite-latin-400-normal-YjDd9tmf.woff2        53.29 kB\ndist/assets/special-elite-latin-400-normal-BtSRmyJ6.woff         63.41 kB\ndist/assets/index-B1KHohNS.css                                   18.03 kB │ gzip:  4.21 kB\ndist/assets/index-Cj1GtJkg.js                                   251.69 kB │ gzip: 77.90 kB\n\n✓ built in 84ms\nBuilt deploy/ with the reference feed config.\n",
+  "sourceMetadata": {
+    "build": {
+      "provider": "spacefast-cli",
+      "durationMs": 1703,
+      "frameworkPreset": "vite",
+      "platformPreset": null,
+      "installCommand": null,
+      "buildCommand": "npm run build",
+      "workingDirectory": ".",
+      "installDirectory": ".",
+      "outputDirectory": "deploy",
+      "analyzerDiagnostics": [
+        {
+          "code": "toolchain_hint_detected",
+          "severity": "info",
+          "message": "Toolchain version hints were detected and should be available in cloud builds.",
+          "details": {
+            "hints": [
+              "engines.node=>=24"
+            ]
+          }
+        }
+      ],
+      "migrationReport": {
+        "importedSettings": {
+          "rootDirectory": ".",
+          "installDirectory": ".",
+          "frameworkPreset": "vite",
+          "platformPreset": null,
+          "installCommand": "npm ci --include=dev",
+          "buildCommand": "npm run build",
+          "outputDirectory": "deploy",
+          "detectedFiles": [
+            "package.json",
+            "package-lock.json"
+          ]
+        },
+        "blockedFeatures": [],
+        "suggestions": [
+          "Mirror Node/package-manager versions in the build environment."
+        ]
+      }
+    },
+    "spacefastFunctions": {
+      "finalize": {
+        "runtimeKind": "functions",
+        "artifact": {
+          "format": "spacefast.functions.worker.v1",
+          "appName": "in-rotation",
+          "entry": "functions/",
+          "mainModule": "index.js",
+          "bundle": {
+            "path": "__spacefast/functions/bundles/569b56d1793ecd4cad02a3ace2946e04fa2fceaa851015c96495928a80068331/bundle.json",
+            "sha256": "sha256:569b56d1793ecd4cad02a3ace2946e04fa2fceaa851015c96495928a80068331",
+            "size": 520511
+          },
+          "seed": null,
+          "compatibilityDate": "2026-07-01",
+          "compatibilityFlags": [],
+          "routes": [
+            {
+              "method": "DELETE",
+              "path": "/api",
+              "subtree": true
+            },
+            {
+              "method": "GET",
+              "path": "/api",
+              "subtree": true
+            },
+            {
+              "method": "POST",
+              "path": "/api",
+              "subtree": true
+            }
+          ],
+          "bypassCookies": [],
+          "capabilities": {
+            "db": false,
+            "fetch": true,
+            "auth": false,
+            "env": true,
+            "realtime": false,
+            "logging": false,
+            "gravatar": false,
+            "spam": false,
+            "email": false,
+            "content": false,
+            "storage": false,
+            "connectors": false,
+            "crypto": false
+          },
+          "platform": {
+            "nextCache": false
+          }
+        },
+        "variables": {
+          "source": "spacefast-variables",
+          "names": []
+        }
+      }
+    },
+    "spacefastConfigSource": {
+      "file": "sf.jsonc",
+      "compatibilityDate": "2026-12-01",
+      "compatibilityDateInferred": true
+    }
+  },
+  "build": {
+    "durationMs": 1724,
+    "frameworkPreset": "vite",
+    "platformPreset": null,
+    "installCommand": "npm ci --include=dev",
+    "buildCommand": "npm run build",
+    "workingDirectory": "/Users/ian/dev/a8c/in-rotation",
+    "installDirectory": "/Users/ian/dev/a8c/in-rotation",
+    "outputDirectory": "/Users/ian/dev/a8c/in-rotation/deploy",
+    "analyzerDiagnostics": [
+      {
+        "code": "toolchain_hint_detected",
+        "severity": "info",
+        "message": "Toolchain version hints were detected and should be available in cloud builds.",
+        "details": {
+          "hints": [
+            "engines.node=>=24"
+          ]
+        }
+      }
+    ],
+    "migrationReport": {
+      "importedSettings": {
+        "rootDirectory": ".",
+        "installDirectory": ".",
+        "frameworkPreset": "vite",
+        "platformPreset": null,
+        "installCommand": "npm ci --include=dev",
+        "buildCommand": "npm run build",
+        "outputDirectory": "deploy",
+        "detectedFiles": [
+          "package.json",
+          "package-lock.json"
+        ]
+      },
+      "blockedFeatures": [],
+      "suggestions": [
+        "Mirror Node/package-manager versions in the build environment."
+      ]
+    },
+    "outputBytes": 1191080
+  }
+}

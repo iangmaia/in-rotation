@@ -15,3 +15,17 @@ export function countingDatabase(database: Database) {
   };
   return { database: counted, operations };
 }
+
+/** Rejects statements that bind more than `limit` values, as Spacefast's database broker does (256). */
+export function paramLimitedDatabase(database: Database, limit: number): Database {
+  const wrap = (statement: Statement): Statement => ({
+    bind: (...values) => {
+      if (values.length > limit) throw new Error(`Database statement has ${values.length} bound parameters; the limit is ${limit}.`);
+      return wrap(statement.bind(...values));
+    },
+    first: () => statement.first(),
+    run: () => statement.run(),
+    all: () => statement.all!(),
+  });
+  return { exec: sql => database.exec(sql), prepare: sql => wrap(database.prepare(sql)) };
+}
